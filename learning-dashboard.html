@@ -1,1 +1,2093 @@
-<!-- upload test -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>目标学习看板</title>
+  <style>
+    :root {
+      --font-ui: Inter, "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", Arial, sans-serif;
+      --bg: #f7f7f4;
+      --surface: #ffffff;
+      --surface-soft: #fbfcfa;
+      --text: #17282d;
+      --muted: #69767b;
+      --accent: #087d6c;
+      --accent-strong: #056b5d;
+      --accent-soft: #edf7f4;
+      --warning: #b66b28;
+      --danger: #c85050;
+      --border: #e4e8e6;
+      --track: #edf0ee;
+      --focus: #087d6c;
+      --rail-width: 238px;
+      --insight-width: 304px;
+    }
+    [data-theme="dark"] {
+      --bg: #152126;
+      --surface: #1d2b30;
+      --surface-soft: #223238;
+      --text: #f2f6f4;
+      --muted: #aab8b7;
+      --accent: #57c8b5;
+      --accent-strong: #77d7c7;
+      --accent-soft: #173d39;
+      --warning: #e5a360;
+      --danger: #ea9292;
+      --border: #34464a;
+      --track: #314246;
+      --focus: #77d7c7;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--text); }
+    body {
+      min-width: 0;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.58;
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font: inherit; }
+    button, input, select { min-height: 40px; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .62; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    h1, h2, h3, h4, p { overflow-wrap: anywhere; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .storage-warning { position: relative; z-index: 5; width: 100%; padding: 10px 24px; color: var(--text); background: color-mix(in srgb, var(--warning) 16%, var(--surface)); border-bottom: 1px solid var(--warning); }
+    .app-shell { width: 100%; min-height: 100vh; display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); background: var(--bg); }
+    .workspace { min-width: 0; }
+    .stage-nav { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--surface); border-right: 1px solid var(--border); }
+    .rail-brand { padding: 18px 22px 12px; border-bottom: 1px solid var(--border); }
+    .rail-brand h1 { margin: 0; color: var(--accent-strong); font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+    .rail-brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .rail-today { margin: 6px 0; padding: 0 14px; }
+    .rail-today-button { width: 100%; justify-content: flex-start; border: 0; border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; text-align: left; padding: 9px 12px; }
+    .stage-nav-heading { margin: 0; padding: 6px 22px 4px; font-size: 13px; font-weight: 600; }
+    .stage-list { display: grid; gap: 2px; padding: 0 14px 10px; overflow-y: auto; }
+    .stage-button { position: relative; width: 100%; min-height: 63px; display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: start; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); padding: 4px 10px; text-align: left; }
+    .stage-button::before { content: ""; width: 8px; height: 8px; margin-top: 6px; border: 1px solid #b9c1bf; border-radius: 50%; background: var(--surface); }
+    .stage-button[aria-current="step"] { border-color: color-mix(in srgb, var(--accent) 58%, var(--border)); background: var(--accent-soft); }
+    .stage-button[aria-current="step"]::before { border: 3px solid var(--accent); background: var(--surface); }
+    .stage-button strong { display: block; font-size: 14px; font-weight: 600; }
+    .stage-button .meta { display: block; margin-top: 1px; line-height: 1.18; }
+    .stage-date { display: grid !important; }
+    .stage-date span { white-space: nowrap; }
+    .rail-settings { margin-top: auto; padding: 14px 20px; border-top: 1px solid var(--border); }
+    .rail-settings button { width: 100%; justify-content: flex-start; }
+    .topbar { min-height: 66px; display: grid; grid-template-columns: minmax(238px, 310px) minmax(240px, 1fr) auto; gap: 18px; align-items: center; padding: 10px 26px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .topbar .field { margin: 0; }
+    .topbar-actions, .button-row, .item-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .topbar-actions { justify-content: flex-end; flex-wrap: nowrap; }
+    .search-field { position: relative; max-width: 390px; }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field-label, .eyebrow, .section-kicker, .meta, .muted { color: var(--muted); font-size: 13px; }
+    input, select, textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 8px 11px; }
+    input::placeholder { color: color-mix(in srgb, var(--muted) 82%, transparent); }
+    .button-primary, .button-secondary, .button-quiet, .button-danger, .menu-summary { display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; padding: 8px 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .button-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+    .button-primary:hover { background: var(--accent-strong); }
+    .button-secondary:hover, .button-quiet:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: var(--accent-soft); }
+    .button-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+    .button-danger { border-color: color-mix(in srgb, var(--danger) 72%, var(--border)); background: var(--surface); color: var(--danger); }
+    .more-menu, .mobile-management { position: relative; }
+    .more-menu summary, .mobile-management summary { list-style: none; }
+    .more-menu summary::-webkit-details-marker, .mobile-management summary::-webkit-details-marker { display: none; }
+    .more-menu[open] .menu-summary, .mobile-management[open] .menu-summary { border-color: var(--accent); background: var(--accent-soft); }
+    .menu-popover { position: absolute; right: 0; z-index: 7; min-width: 178px; display: grid; gap: 4px; margin-top: 7px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 34px rgb(20 42 42 / .12); }
+    .menu-popover button { width: 100%; justify-content: flex-start; }
+    .menu-divider { height: 1px; margin: 4px 2px; background: var(--border); }
+    .menu-field { display: grid; gap: 5px; padding: 5px 7px 7px; color: var(--muted); font-size: 12px; }
+    .menu-field select { min-height: 36px; padding-block: 5px; color: var(--text); }
+    .mobile-management { display: none; }
+    .overview { padding: 24px 32px 17px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .overview-top { display: grid; grid-template-columns: minmax(0, 1fr) 210px 96px; gap: 28px; align-items: center; }
+    .overview-goal { min-width: 0; }
+    .overview-goal h2 { margin: 0 0 7px; font-size: clamp(24px, 2.3vw, 28px); line-height: 1.28; font-weight: 700; letter-spacing: -.025em; }
+    .overview-goal p { max-width: 780px; margin: 0; color: var(--text); line-height: 1.65; }
+    .plan-period { align-self: center; }
+    .plan-period strong { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .progress-ring, .investment-ring { --progress: 0%; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--accent) var(--progress), var(--track) 0); }
+    .progress-ring { width: 86px; aspect-ratio: 1; justify-self: end; }
+    .progress-ring::before, .investment-ring::before { content: ""; grid-area: 1 / 1; border-radius: 50%; background: var(--surface); }
+    .progress-ring::before { width: 66px; aspect-ratio: 1; }
+    .progress-ring strong { grid-area: 1 / 1; z-index: 1; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stage-journey { position: relative; display: grid; grid-template-columns: repeat(12, minmax(66px, 1fr)); margin-top: 22px; overflow-x: auto; padding: 0 2px 3px; }
+    .journey-node { position: relative; min-width: 0; display: grid; justify-items: center; gap: 3px; border: 0; background: transparent; color: var(--muted); padding: 14px 2px 0; text-align: center; }
+    .journey-node::before { content: ""; position: absolute; top: 5px; left: 0; width: 100%; border-top: 1px solid var(--border); }
+    .journey-node::after { content: ""; position: absolute; top: 0; left: calc(50% - 5px); width: 10px; height: 10px; border: 2px solid #cdd4d1; border-radius: 50%; background: var(--surface); }
+    .journey-node[aria-current="step"] { color: var(--accent-strong); font-weight: 600; }
+    .journey-node[aria-current="step"]::after { border-color: var(--accent); background: var(--accent-soft); }
+    .journey-node strong { font-size: 12px; font-weight: 600; }
+    .journey-node span { font-size: 10px; font-variant-numeric: tabular-nums; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) var(--insight-width); gap: 22px; align-items: start; padding: 20px 26px 108px; }
+    .task-board, .review-panel { min-width: 0; }
+    .today-heading { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+    .today-heading h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; }
+    .today-focus-card { display: grid; grid-template-columns: 140px minmax(0, 1fr) 176px; min-height: 166px; align-items: stretch; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); overflow: hidden; }
+    .today-investment { display: grid; place-items: center; align-content: center; gap: 9px; padding: 16px 14px; border-right: 1px solid var(--border); text-align: center; }
+    .investment-ring { width: 106px; aspect-ratio: 1; }
+    .investment-ring::before { width: 88px; aspect-ratio: 1; }
+    .investment-copy { grid-area: 1 / 1; z-index: 1; display: grid; gap: 0; justify-items: center; }
+    .investment-copy span { color: var(--muted); font-size: 12px; }
+    .investment-copy strong { font-size: 21px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .investment-copy small { color: var(--text); font-size: 11px; }
+    .investment-note { margin: 0; color: var(--muted); font-size: 11px; }
+    .next-focus-task { min-width: 0; display: grid; align-content: center; gap: 8px; padding: 20px 24px; }
+    .next-focus-task h3 { margin: 0; font-size: 19px; line-height: 1.4; font-weight: 700; letter-spacing: -.015em; }
+    .next-focus-task p { margin: 0; }
+    .next-focus-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .focus-actions { display: grid; align-content: center; gap: 10px; padding: 20px; }
+    .focus-actions .button-primary, .focus-actions .button-secondary { width: 100%; min-height: 50px; }
+    .stage-work { margin-top: 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); overflow: hidden; }
+    .board-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 0; padding: 15px 16px 11px; border-bottom: 1px solid var(--border); }
+    .board-heading h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .board-heading p { margin: 3px 0 0; }
+    .board-heading .button-row { justify-content: flex-end; }
+    .board-heading select { width: auto; min-width: 108px; }
+    .deliverable { color: var(--muted); font-size: 12px; }
+    .group { margin: 0; }
+    .group + .group { border-top: 1px solid var(--border); }
+    .group h3 { margin: 0; padding: 10px 14px 7px; font-size: 13px; font-weight: 700; }
+    .group:has(.item-list:empty) { display: none; }
+    .item-list { display: grid; }
+    .item-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 62px; padding: 10px 13px; border-top: 1px solid var(--border); background: var(--surface); }
+    .item-card h4 { margin: 0; font-size: 14px; font-weight: 600; }
+    .item-card p { margin: 2px 0 0; }
+    .item-card[data-complete="true"] h4 { color: var(--muted); text-decoration: line-through; }
+    .item-check { width: 20px; height: 20px; min-height: auto; accent-color: var(--accent); }
+    .item-actions { flex-wrap: nowrap; justify-content: flex-end; }
+    .item-actions button { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+    .tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-strong); font-size: 11px; }
+    .weekday-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+    .weekday-pill { min-width: 22px; display: inline-grid; place-items: center; padding: 1px 5px; border-radius: 99px; background: var(--track); color: var(--muted); font-size: 10px; }
+    .empty-state { margin: 12px; padding: 13px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
+    .review-panel > h2 { margin: 0 0 9px; font-size: 17px; font-weight: 700; }
+    .review-stack { display: grid; gap: 12px; }
+    .review-block { padding: 13px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+    .review-block h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+    .review-block p { margin: 5px 0; }
+    .review-block .dialog-form { gap: 8px; }
+    .review-block textarea { min-height: 56px; }
+    .overview-metrics { display: grid; gap: 8px; }
+    .overview-metric { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .overview-metric strong { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .streak-number { display: flex; align-items: baseline; gap: 14px; }
+    .streak-number strong { font-size: 25px; font-weight: 700; }
+    .progress-track { display: block; width: 100%; height: 7px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: var(--track); }
+    .progress-bar { display: block; height: 100%; width: var(--progress); background: var(--accent); }
+    .status { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; font-weight: 600; }
+    .resource-list, .deliverable-list { margin: 6px 0 0; padding-left: 18px; }
+    .resource-list li, .deliverable-list li { margin: 5px 0; }
+    .review-details summary { cursor: pointer; color: var(--accent-strong); font-weight: 600; }
+    .review-details[open] summary { margin-bottom: 10px; }
+    .learning-resources summary { cursor: pointer; color: var(--accent-strong); font-weight: 700; }
+    .learning-resources[open] summary { margin-bottom: 10px; }
+    .learning-resource-group + .learning-resource-group { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
+    .learning-resource-group h4 { margin: 0 0 5px; font-size: 12px; }
+    .learning-resource-group p { margin: 4px 0; }
+    .timer-dock { position: sticky; bottom: 0; z-index: 4; min-height: 78px; display: grid; grid-template-columns: 210px 130px minmax(250px, 1fr) 260px; gap: 18px; align-items: center; margin: -86px 12px 8px; padding: 11px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 10px 34px rgb(20 42 42 / .14); }
+    .timer-title strong { display: block; font-size: 16px; font-weight: 700; }
+    .timer-readout { display: block; font-size: 34px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+    .timer-actions { flex-wrap: nowrap; justify-content: center; }
+    .timer-session-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; text-align: right; }
+    .timer-session-summary .meta, .timer-session-summary strong { grid-column: 1; }
+    .timer-session-summary button { grid-column: 2; grid-row: 1 / span 2; }
+    .timer-session-summary strong { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+    dialog { width: min(520px, calc(100% - 32px)); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 24px 70px rgb(10 30 30 / .2); }
+    dialog::backdrop { background: rgb(23 40 45 / .42); }
+    .dialog-form { display: grid; gap: 12px; }
+    .dialog-form h2 { margin: 0; font-size: 21px; font-weight: 700; }
+    .dialog-form textarea { min-height: 80px; resize: vertical; }
+    .dialog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .weekday-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .weekday-list label { display: inline-flex; align-items: center; gap: 4px; }
+    .weekday-list input { width: auto; min-height: auto; }
+    .warning-note { color: var(--warning); font-size: 12px; }
+    @media (max-width: 1100px) {
+      :root { --insight-width: 100%; }
+      .topbar { grid-template-columns: minmax(220px, 300px) minmax(200px, 1fr); }
+      .topbar-actions { grid-column: 1 / -1; justify-content: flex-start; }
+      .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+      .review-panel { margin-top: 2px; }
+      .review-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .review-block:last-child { grid-column: 1 / -1; }
+      .timer-dock { grid-template-columns: minmax(170px, 1fr) 120px minmax(220px, 1.4fr); }
+      .timer-session-summary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { display: block; }
+      .stage-nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .rail-brand { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 8px; border-bottom: 0; }
+      .rail-today, .rail-settings, .stage-nav-heading { display: none; }
+      .stage-list { display: flex; width: 100%; gap: 7px; padding: 4px 14px 12px; overflow-x: auto; }
+      .stage-button { flex: 0 0 148px; min-height: 63px; }
+      .topbar { grid-template-columns: minmax(210px, 1fr) minmax(210px, 1fr); padding: 10px 14px; }
+      .topbar-actions { grid-column: 1 / -1; }
+      .overview { padding: 20px 18px 14px; }
+      .overview-top { grid-template-columns: minmax(0, 1fr) 180px 82px; gap: 14px; }
+      .stage-journey { grid-template-columns: repeat(12, 76px); }
+      .dashboard-grid { grid-template-columns: 1fr; gap: 16px; padding: 16px 14px 22px; }
+      .today-focus-card { grid-template-columns: 130px minmax(0, 1fr); }
+      .focus-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
+      .item-card { grid-template-columns: auto minmax(0, 1fr); }
+      .item-actions { grid-column: 2; flex-wrap: wrap; justify-content: flex-start; }
+      .review-stack { grid-template-columns: 1fr 1fr; }
+      .timer-dock { position: static; bottom: auto; z-index: auto; grid-template-columns: 1fr auto; margin: 0 14px 14px; }
+      .timer-actions { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+      .timer-session-summary { text-align: right; }
+      .dialog-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      body { font-size: 14px; }
+      .topbar { grid-template-columns: 1fr; }
+      .topbar-actions { grid-column: auto; flex-wrap: wrap; justify-content: stretch; }
+      .search-field { flex: 1 1 100%; max-width: none; }
+      .desktop-management, .more-menu { display: none; }
+      .mobile-management { display: block; margin-left: auto; }
+      .overview-top { grid-template-columns: minmax(0, 1fr) 76px; }
+      .plan-period { grid-column: 1 / -1; grid-row: 2; }
+      .progress-ring { grid-column: 2; grid-row: 1; }
+      .overview-goal h2 { font-size: 23px; }
+      .today-heading { align-items: flex-start; flex-direction: column; gap: 1px; }
+      .today-focus-card { grid-template-columns: 1fr; }
+      .today-investment { border-right: 0; border-bottom: 1px solid var(--border); }
+      .next-focus-task { padding: 18px; }
+      .focus-actions { grid-template-columns: 1fr; padding: 14px 18px; }
+      .board-heading { flex-direction: column; }
+      .board-heading .button-row { justify-content: flex-start; }
+      .item-card { align-items: start; }
+      .item-actions { margin-top: 6px; }
+      .review-stack { grid-template-columns: 1fr; }
+      .review-block:last-child { grid-column: auto; }
+      .timer-dock { grid-template-columns: 1fr; align-items: start; }
+      .timer-readout { font-size: 32px; }
+      .timer-session-summary { text-align: left; }
+      .timer-actions { grid-column: auto; grid-row: auto; flex-wrap: wrap; }
+    }
+    @media (max-width: 480px) {
+      .topbar, .overview, .dashboard-grid { padding-left: 12px; padding-right: 12px; }
+      .stage-button { flex-basis: 138px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="storage-warning" class="storage-warning" role="status" hidden></div>
+  <div id="announcement" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <input id="backup-import-input" class="visually-hidden" type="file" accept="application/json,.json" aria-label="选择要导入的学习看板备份">
+  <main id="app" class="app-shell">
+    <nav id="stage-nav" class="stage-nav" data-testid="stage-nav" aria-label="学习阶段"></nav>
+    <div class="workspace">
+      <header id="topbar" class="topbar" data-testid="topbar"></header>
+      <section id="overview" class="overview" data-testid="overview" aria-labelledby="overview-title"></section>
+      <div class="dashboard-grid">
+        <section id="task-board" class="task-board" data-testid="task-board" aria-labelledby="task-board-title"></section>
+        <aside id="review-panel" class="review-panel" data-testid="review-panel" aria-labelledby="review-panel-title"></aside>
+      </div>
+      <section id="timer-dock" class="timer-dock" data-testid="timer-dock" aria-label="专注计时器"></section>
+    </div>
+  </main>
+  <dialog id="item-dialog" aria-labelledby="item-dialog-title">
+    <form id="item-form" class="dialog-form">
+      <h2 id="item-dialog-title">新建学习事项</h2>
+      <input name="id" type="hidden">
+      <label class="field"><span>事项名称</span><input name="title" required maxlength="200"></label>
+      <label class="field"><span>说明</span><textarea name="description"></textarea></label>
+      <div class="dialog-grid"><label class="field"><span>类型</span><select name="type"><option value="milestone">里程碑</option><option value="task" selected>一次性任务</option><option value="habit">每周习惯</option></select></label><label class="field"><span>阶段</span><select name="stageId"></select></label></div>
+      <div class="dialog-grid"><label class="field"><span>分类</span><input name="category" maxlength="80"></label><label class="field"><span>标签（逗号分隔）</span><input name="tags" maxlength="240"></label></div>
+      <div class="dialog-grid"><label class="field"><span>计划日期</span><input name="planDate" type="date"></label><label class="field"><span>截止日期</span><input name="dueDate" type="date"></label></div>
+      <div class="dialog-grid"><label class="field"><span>预计分钟</span><input name="estimateMinutes" type="number" min="0" max="100000" value="0"></label><label class="field"><span>优先级</span><select name="priority"><option value="low">低</option><option value="medium" selected>中</option><option value="high">高</option></select></label></div>
+      <label class="field"><span>权重</span><input name="weight" type="number" min="0.1" max="100" step="0.1" value="1" required></label>
+      <fieldset class="weekday-list"><legend>习惯执行日</legend><label><input type="checkbox" name="weekdays" value="monday">周一</label><label><input type="checkbox" name="weekdays" value="tuesday">周二</label><label><input type="checkbox" name="weekdays" value="wednesday">周三</label><label><input type="checkbox" name="weekdays" value="thursday">周四</label><label><input type="checkbox" name="weekdays" value="friday">周五</label><label><input type="checkbox" name="weekdays" value="saturday">周六</label><label><input type="checkbox" name="weekdays" value="sunday">周日</label></fieldset>
+      <div class="button-row"><button type="submit" class="button-primary">保存</button><button type="button" class="button-secondary" data-close-dialog="item-dialog">取消</button></div>
+    </form>
+  </dialog>
+  <dialog id="plan-dialog" aria-labelledby="plan-dialog-title">
+    <form id="plan-form" class="dialog-form">
+      <h2 id="plan-dialog-title">新建学习计划</h2>
+      <input name="id" type="hidden">
+      <label class="field"><span>模板</span><select name="templateId"><option value="vietnamese-12-month">越南语 12 个月</option><option value="blank">空白计划</option></select></label>
+      <label class="field"><span>计划名称</span><input name="name" required maxlength="200"></label>
+      <label class="field"><span>学习目标</span><textarea name="goal"></textarea></label>
+      <div class="dialog-grid"><label class="field"><span>开始日期</span><input name="startDate" type="date" required></label><label class="field"><span>每周预算（分钟）</span><input name="weeklyMinutes" type="number" min="0" max="100000" value="420"></label></div>
+      <div id="blank-period-fields" class="dialog-grid"><label class="field"><span>周期单位</span><select name="unit"><option value="day">天</option><option value="week" selected>周</option><option value="month">月</option></select></label><label class="field"><span>周期数量</span><input name="count" type="number" min="1" max="60" value="12"></label></div>
+      <p id="template-period-note" class="muted">越南语模板固定为 12 个月。</p>
+      <div class="button-row"><button type="submit" class="button-primary">保存</button><button type="button" class="button-secondary" data-close-dialog="plan-dialog">取消</button></div>
+    </form>
+  </dialog>
+  <dialog id="stage-dialog" aria-labelledby="stage-dialog-title"><form id="stage-form" class="dialog-form"><h2 id="stage-dialog-title">编辑学习阶段</h2><input name="id" type="hidden"><label class="field"><span>阶段名称</span><input name="name" required maxlength="120"></label><div class="dialog-grid"><label class="field"><span>开始日期</span><input name="startDate" type="date" required></label><label class="field"><span>结束日期</span><input name="endDate" type="date" required></label></div><label class="field"><span>通用／主学习线</span><textarea name="generalLanguage"></textarea></label><label class="field"><span>专业／业务线</span><textarea name="businessLegal"></textarea></label><label class="field"><span>交付物</span><textarea name="deliverable"></textarea></label><label class="field"><span>备注</span><textarea name="notes"></textarea></label><div class="button-row"><button type="submit" class="button-primary">保存</button><button type="button" class="button-secondary" data-close-dialog="stage-dialog">取消</button></div></form></dialog>
+  <dialog id="onboarding-dialog" aria-labelledby="onboarding-dialog-title"><form id="onboarding-form" class="dialog-form"><h2 id="onboarding-dialog-title">设置越南语计划起点</h2><p>这会以所选日期创建 12 个月越南语商务与法律沟通计划。</p><label class="field"><span>开始日期</span><input name="startDate" type="date" required></label><button type="submit" class="button-primary">创建计划</button></form></dialog>
+  <dialog id="manual-session-dialog" aria-labelledby="manual-session-dialog-title"><form id="manual-session-form" class="dialog-form"><h2 id="manual-session-dialog-title">补记学习时间</h2><label class="field"><span>日期</span><input name="date" type="date" required></label><label class="field"><span>分钟</span><input name="minutes" type="number" min="1" max="1440" step="1" required></label><label class="field"><span>关联当前计划事项（可选）</span><select name="itemId"><option value="">不关联具体事项</option></select></label><label class="field"><span>备注（可选）</span><textarea name="note" maxlength="500"></textarea></label><div class="button-row"><button type="submit" class="button-primary">保存记录</button><button type="button" class="button-secondary" data-close-dialog="manual-session-dialog">取消</button></div></form></dialog>
+  <dialog id="timer-settings-dialog" aria-labelledby="timer-settings-dialog-title"><form id="timer-settings-form" class="dialog-form"><h2 id="timer-settings-dialog-title">计时设置</h2><label class="field"><span>专注时长（分钟）</span><input name="focusMinutes" type="number" min="1" max="180" step="1" required></label><label class="field"><span>休息时长（分钟）</span><input name="breakMinutes" type="number" min="1" max="60" step="1" required></label><p class="meta">保存后只影响下一次开始的计时，不会改变正在进行的计时。</p><div class="button-row"><button type="submit" class="button-primary">保存设置</button><button type="button" class="button-secondary" data-close-dialog="timer-settings-dialog">取消</button></div></form></dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title"><form method="dialog" class="dialog-form"><h2 id="confirm-dialog-title">确认操作</h2><p id="confirm-dialog-message"></p><div class="button-row"><button type="button" id="confirm-dialog-accept" class="button-danger">删除</button><button type="button" id="confirm-dialog-cancel" class="button-secondary" data-close-dialog="confirm-dialog">取消</button></div></form></dialog>
+
+  <script id="dashboard-core">
+(() => {
+  'use strict';
+
+  const SCHEMA_VERSION = 1;
+  const TEMPLATE_ID = 'vietnamese-12-month';
+  const LEGACY_TEMPLATE_ID = 'vietnamese-legal-a2-b1';
+  const DEFAULT_SETTINGS = Object.freeze({
+    theme: 'system',
+    focusMinutes: 25,
+    breakMinutes: 5,
+    paceTolerance: 0.05,
+    progressMode: 'automatic'
+  });
+  const PROGRESS_MODES = new Set(['automatic', 'manual', 'hybrid']);
+  const THEMES = new Set(['system', 'light', 'dark']);
+  const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const WEEKDAY_SET = new Set(WEEKDAY_NAMES);
+
+  const clone = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+
+  function uid(prefix) {
+    const safePrefix = String(prefix || 'item').replace(/[^a-zA-Z0-9_-]/g, '-') || 'item';
+    return `${safePrefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function monthStart(isoDate, months) {
+    const [year, month] = isoDate.split('-').map(Number);
+    const source = new Date(Date.UTC(year, month - 1 + months, 1));
+    return source.toISOString().slice(0, 10);
+  }
+
+  function monthEnd(isoDate, months) {
+    const [year, month] = isoDate.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month + months, 0));
+    return date.toISOString().slice(0, 10);
+  }
+
+  function normalizeWeekdays(weekdays) {
+    if (!Array.isArray(weekdays)) return [];
+    return [...new Set(weekdays.filter((day) => WEEKDAY_SET.has(day)))];
+  }
+
+  function derivePlanEndDate(stages) {
+    if (!Array.isArray(stages)) return '';
+    const candidates = stages
+      .map((stage, index) => ({ stage, index, order: Number(stage?.order) }))
+      .filter(({ stage }) => typeof stage?.endDate === 'string' && stage.endDate);
+    if (!candidates.length) return '';
+    candidates.sort((left, right) => {
+      const leftOrder = Number.isFinite(left.order) ? left.order : left.index + 1;
+      const rightOrder = Number.isFinite(right.order) ? right.order : right.index + 1;
+      return leftOrder - rightOrder || left.stage.endDate.localeCompare(right.stage.endDate) || left.index - right.index;
+    });
+    return candidates.at(-1).stage.endDate;
+  }
+
+  const ROADMAP = [
+    ['发音、声调与自我介绍', '法律职业与基础术语', '录制 2 分钟自我介绍，完成职业词汇卡'],
+    ['高频句型与日常沟通', '合同、当事人与程序入门', '用越南语概述一份简单合同的参与方'],
+    ['A1-A2 核心语法与短对话', '金额、日期、地址和法律文书格式', '完成第 1 次 A2 阶段测评与口头摘要'],
+    ['叙事、比较与工作安排', '公司、劳动与商业登记', '写出一页公司登记流程双语提纲'],
+    ['听说强化与情景表达', '民商事常用表达与事实梳理', '进行 10 分钟客户事实访谈角色练习'],
+    ['A2 综合巩固', '合同条款与风险提示的阅读', '完成第 2 次阶段测评及简短合同摘要'],
+    ['B1 过渡：观点与解释', '争议解决、证据和时间线', '口头说明一份案件时间线'],
+    ['长篇听读与复述', '法规平行阅读与检索', '建立 20 条法规中越英平行语料卡'],
+    ['商务协作与谈判基础', '客户沟通、保密与期望管理', '完成第 3 次阶段测评和客户会议纪要'],
+    ['B1 任务型写作与汇报', '尽调、合规与法律函件', '交付一份双语尽调问题清单'],
+    ['真实材料综合训练', '客户面谈模拟与法律事实确认', '录制一场 15 分钟客户访谈模拟'],
+    ['年度复盘与持续计划', '法律沟通边界与专业表达复盘', '完成第 4 次阶段测评、作品集与下一年计划']
+  ];
+
+  const WEEKLY_HABITS = [
+    ['周一：发音与听力', 45, ['monday']],
+    ['周二：教材学习', 60, ['tuesday']],
+    ['周三：母语者课程', 45, ['wednesday']],
+    ['周四：商务与法律阅读', 45, ['thursday']],
+    ['周五：主动词汇', 30, ['friday']],
+    ['周六：深度项目', 120, ['saturday']],
+    ['周日：复习', 75, ['sunday']]
+  ];
+
+  function createVietnamesePlan(startDate) {
+    const planId = uid('plan');
+    const stages = ROADMAP.map(([generalLanguage, businessLegal, deliverable], index) => ({
+      id: uid('stage'),
+      name: `第 ${index + 1} 月`,
+      order: index + 1,
+      startDate: index === 0 ? startDate : monthStart(startDate, index),
+      endDate: monthEnd(startDate, index),
+      generalLanguage,
+      businessLegal,
+      deliverable,
+      notes: '北方口音用于输出与课程跟读，南方口音用于听力辨识；允许先用中文厘清概念、用英语核对术语，再用 AI 生成练习并人工核验。'
+    }));
+    const items = [];
+    let order = 1;
+
+    WEEKLY_HABITS.forEach(([title, estimateMinutes, weekdays]) => {
+      items.push({
+        id: uid('habit'), planId, title, type: 'habit', estimateMinutes, weight: 1, order: order++,
+        repeat: { weekdays: [...weekdays] }
+      });
+    });
+
+    stages.forEach((stage) => {
+      items.push({
+        id: uid('task'), planId, stageId: stage.id, title: `第 ${stage.order} 月交付：${stage.deliverable}`,
+        type: 'task', estimateMinutes: 90, weight: 3, order: order++
+      });
+      if ([3, 6, 9, 12].includes(stage.order)) {
+        items.push({
+          id: uid('milestone'), planId, stageId: stage.id, title: `第 ${stage.order} 月阶段测评`,
+          type: 'milestone', estimateMinutes: 120, weight: 5, order: order++
+        });
+      }
+    });
+
+    return {
+      id: planId,
+      templateId: TEMPLATE_ID,
+      name: '越南语商务与法律沟通（12 个月）',
+      goal: '达到扎实 A2，努力向 B1／语言框架第 3 级迈进；每周 7 小时、全年约 330 小时。能够进行基础商务与法律沟通，熟悉常见法规，做好客户访谈准备；不以此独立出具法律意见。',
+      startDate,
+      durationMonths: 12,
+      weeklyHours: 7,
+      weeklyMinutes: 420,
+      annualHours: 330,
+      endDate: stages.at(-1).endDate,
+      stages,
+      items,
+      resources: {
+        professionalTracks: [
+          '法律术语：建立中越英三语术语卡并在情境中主动使用。',
+          '法规平行阅读：对照原文、中文或英文译文，记录语境而非孤立词义。',
+          '客户沟通：练习提问、复述事实、确认下一步与保密边界。'
+        ],
+        materials: ['主教材：入门至 A2/B1 越南语教材与配套音频。', '资源：真实商务材料、法规数据库、母语者课程与可核验的 AI 练习。'],
+        strategy: '输出优先采用北方口音；听力同时覆盖南方口音。中文用于概念搭架，英语用于术语交叉验证，AI 只作练习与初稿辅助。',
+        commonMistakes: ['把翻译当作理解', '只背术语不练场景', '忽略声调与地区口音', '把语言练习误当作独立法律意见能力'],
+        executionStandard: '每周按 7 小时节奏完成习惯与项目；每月交付可复盘作品；四次测评后调整薄弱项。任何法律场景仅做沟通准备，不替代执业判断。'
+      }
+    };
+  }
+
+  function createPlanFromTemplate(templateId, startDate, state) {
+    if (templateId !== TEMPLATE_ID) {
+      throw new Error('未找到该学习模板。');
+    }
+    return createVietnamesePlan(startDate);
+  }
+
+  function createEmptyState() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      activePlanId: null,
+      plans: [],
+      completions: [],
+      sessions: [],
+      reviews: [],
+      timer: null,
+      settings: { ...DEFAULT_SETTINGS },
+      backupSnapshot: null
+    };
+  }
+
+  function createDefaultState(todayISO) {
+    const state = createEmptyState();
+    const plan = createPlanFromTemplate(TEMPLATE_ID, todayISO, state);
+    state.plans = [plan];
+    state.activePlanId = plan.id;
+    return state;
+  }
+
+  function migrateState(rawState) {
+    const source = rawState && typeof rawState === 'object' && !Array.isArray(rawState) ? clone(rawState) : {};
+    const defaults = createEmptyState();
+    const sourceSettings = source.settings && typeof source.settings === 'object' ? source.settings : {};
+    const progressMode = PROGRESS_MODES.has(sourceSettings.progressMode) ? sourceSettings.progressMode : 'automatic';
+    const theme = THEMES.has(sourceSettings.theme) ? sourceSettings.theme : 'system';
+    return {
+      ...defaults,
+      ...source,
+      schemaVersion: SCHEMA_VERSION,
+      plans: Array.isArray(source.plans) ? source.plans.map((plan) => {
+        if (!plan || typeof plan !== 'object' || Array.isArray(plan)) return plan;
+        const templateId = plan.templateId === LEGACY_TEMPLATE_ID ? TEMPLATE_ID : plan.templateId;
+        const explicitWeeklyMinutes = Number(plan.weeklyMinutes);
+        const derivedWeeklyMinutes = Number(plan.weeklyHours) * 60;
+        const weeklyMinutes = Number.isFinite(explicitWeeklyMinutes) && explicitWeeklyMinutes >= 0
+          ? explicitWeeklyMinutes
+          : Number.isFinite(derivedWeeklyMinutes) && derivedWeeklyMinutes > 0
+            ? derivedWeeklyMinutes
+            : templateId === TEMPLATE_ID ? 420 : 0;
+        const items = Array.isArray(plan.items) ? plan.items.map((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item) || !item.repeat || typeof item.repeat !== 'object') return item;
+          return { ...item, repeat: { ...item.repeat, weekdays: normalizeWeekdays(item.repeat.weekdays) } };
+        }) : plan.items;
+        const derivedEndDate = derivePlanEndDate(plan.stages);
+        return {
+          ...plan, templateId, weeklyMinutes,
+          ...(derivedEndDate && !plan.endDate ? { endDate: derivedEndDate } : {}),
+          ...(Array.isArray(plan.items) ? { items } : {})
+        };
+      }) : [],
+      completions: Array.isArray(source.completions) ? source.completions : [],
+      sessions: Array.isArray(source.sessions) ? source.sessions : [],
+      reviews: Array.isArray(source.reviews) ? source.reviews : [],
+      timer: source.timer === undefined ? null : source.timer,
+      settings: { ...DEFAULT_SETTINGS, ...sourceSettings, progressMode, theme },
+      backupSnapshot: source.backupSnapshot === undefined ? null : source.backupSnapshot
+    };
+  }
+
+  function validateImportPayload(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ok: false, message: '备份文件格式无效。' };
+    }
+    if (payload.schemaVersion !== SCHEMA_VERSION) {
+      return { ok: false, message: '不支持的备份版本。' };
+    }
+    if (!Array.isArray(payload.plans)) {
+      return { ok: false, message: '备份文件缺少计划列表。' };
+    }
+    for (const plan of payload.plans) {
+      if (!plan || typeof plan !== 'object' || !plan.id || !plan.name || !Array.isArray(plan.stages) || !Array.isArray(plan.items)) {
+        return { ok: false, message: '计划缺少必要字段。' };
+      }
+    }
+    return { ok: true, message: '备份文件有效。' };
+  }
+
+  function createExportEnvelope(state, exportedAt = new Date().toISOString()) {
+    const timestamp = new Date(exportedAt);
+    if (!Number.isFinite(timestamp.getTime())) throw new Error('无法生成有效的备份时间。');
+    return { schemaVersion: SCHEMA_VERSION, exportedAt: timestamp.toISOString(), data: clone(state) };
+  }
+
+  function unwrapImportPayload(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { ok: false, message: '备份文件格式无效。' };
+    }
+    const isDirectState = Array.isArray(payload.plans);
+    const isEnvelope = !isDirectState && Object.prototype.hasOwnProperty.call(payload, 'data') && Object.prototype.hasOwnProperty.call(payload, 'exportedAt');
+    if (!isEnvelope) {
+      const validation = validateImportPayload(payload);
+      return validation.ok ? { ok: true, data: clone(payload), format: 'direct' } : validation;
+    }
+    if (payload.schemaVersion !== SCHEMA_VERSION) return { ok: false, message: '不支持的备份版本。' };
+    const parsedExportedAt = typeof payload.exportedAt === 'string' ? new Date(payload.exportedAt) : null;
+    if (!parsedExportedAt || !Number.isFinite(parsedExportedAt.getTime()) || parsedExportedAt.toISOString() !== payload.exportedAt) {
+      return { ok: false, message: '备份文件缺少有效的导出时间。' };
+    }
+    if (!payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
+      return { ok: false, message: '备份文件缺少数据内容。' };
+    }
+    const validation = validateImportPayload(payload.data);
+    return validation.ok ? { ok: true, data: clone(payload.data), format: 'envelope' } : validation;
+  }
+
+  function sanitizeStateSnapshot(candidate) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return null;
+    const snapshot = migrateState(candidate);
+    snapshot.backupSnapshot = null;
+    return snapshot;
+  }
+
+  function prepareImportedState(payload, currentState) {
+    const unwrapped = unwrapImportPayload(payload);
+    if (!unwrapped.ok) return unwrapped;
+    const migrated = migrateState(unwrapped.data);
+    migrated.backupSnapshot = sanitizeStateSnapshot(currentState);
+    return { ok: true, state: migrated, format: unwrapped.format };
+  }
+
+  function restoreBackupSnapshot(currentState) {
+    const snapshot = currentState?.backupSnapshot;
+    const validation = validateImportPayload(snapshot);
+    if (!validation.ok) return { ok: false, message: snapshot ? validation.message : '没有可恢复的导入前快照。' };
+    const restored = migrateState(snapshot);
+    restored.backupSnapshot = sanitizeStateSnapshot(currentState);
+    return { ok: true, state: restored };
+  }
+
+  function parseISODate(isoDate) {
+    if (typeof isoDate !== 'string') return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return date;
+  }
+
+  function formatISODate(date) {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return null;
+    const year = String(date.getFullYear()).padStart(4, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function dateStamp(date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+
+  function daysBetween(startISO, endISO) {
+    const start = startISO instanceof Date ? startISO : parseISODate(startISO);
+    const end = endISO instanceof Date ? endISO : parseISODate(endISO);
+    if (!start || !end) return NaN;
+    return Math.round((dateStamp(end) - dateStamp(start)) / 86400000);
+  }
+
+  function addDuration(startISO, unit, count) {
+    const start = parseISODate(startISO);
+    if (!start || !['day', 'week', 'month'].includes(unit) || !Number.isInteger(count) || count <= 0) return null;
+    if (unit === 'month') {
+      const targetMonth = start.getMonth() + count;
+      const targetYear = start.getFullYear() + Math.floor(targetMonth / 12);
+      const normalizedMonth = ((targetMonth % 12) + 12) % 12;
+      const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+      return formatISODate(new Date(targetYear, normalizedMonth, Math.min(start.getDate(), lastDay)));
+    }
+    const result = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    result.setDate(result.getDate() + count * (unit === 'week' ? 7 : 1));
+    return formatISODate(result);
+  }
+
+  function previousDay(isoDate) {
+    const date = parseISODate(isoDate);
+    if (!date) return null;
+    date.setDate(date.getDate() - 1);
+    return formatISODate(date);
+  }
+
+  function buildPeriods(startISO, unit, count) {
+    if (!parseISODate(startISO) || !['day', 'week', 'month'].includes(unit) || !Number.isInteger(count) || count <= 0) return [];
+    const periods = [];
+    for (let index = 0; index < count; index += 1) {
+      const periodStart = index === 0 ? startISO : addDuration(startISO, unit, index);
+      const nextStart = addDuration(startISO, unit, index + 1);
+      periods.push([periodStart, previousDay(nextStart)]);
+    }
+    return periods;
+  }
+
+  function getRange(range) {
+    const startISO = Array.isArray(range) ? range[0] : range && (range.startDate || range.start);
+    const endISO = Array.isArray(range) ? range[1] : range && (range.endDate || range.end);
+    if (!parseISODate(startISO) || !parseISODate(endISO) || daysBetween(startISO, endISO) < 0) return null;
+    return { startISO, endISO };
+  }
+
+  function scheduledDates(item, range) {
+    const normalizedRange = getRange(range);
+    const weekdays = item && item.repeat && Array.isArray(item.repeat.weekdays) ? new Set(item.repeat.weekdays) : new Set();
+    if (!normalizedRange || weekdays.size === 0) return [];
+    const dates = [];
+    const cursor = parseISODate(normalizedRange.startISO);
+    const end = parseISODate(normalizedRange.endISO);
+    while (cursor <= end) {
+      if (weekdays.has(WEEKDAY_NAMES[cursor.getDay()])) dates.push(formatISODate(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return dates;
+  }
+
+  function latestCompletionForItem(itemId, completions) {
+    let latest = null;
+    (Array.isArray(completions) ? completions : []).forEach((completion, index) => {
+      if (!completion || completion.itemId !== itemId || !parseISODate(completion.date)) return;
+      if (!latest || completion.date > latest.date || (completion.date === latest.date && index > latest.index)) {
+        latest = { date: completion.date, done: completion.done === true, index };
+      }
+    });
+    return latest;
+  }
+
+  function getItemProgress(item, completions, range) {
+    if (!item || !item.id) return 0;
+    if (item.type !== 'habit') {
+      const latest = latestCompletionForItem(item.id, completions);
+      return latest && latest.done ? 1 : 0;
+    }
+    const dates = scheduledDates(item, range);
+    if (dates.length === 0) return 0;
+    const completionsByDate = new Map();
+    (Array.isArray(completions) ? completions : []).forEach((completion, index) => {
+      if (!completion || completion.itemId !== item.id || !dates.includes(completion.date)) return;
+      const existing = completionsByDate.get(completion.date);
+      if (!existing || index > existing.index) completionsByDate.set(completion.date, { done: completion.done === true, index });
+    });
+    const done = dates.reduce((total, date) => total + (completionsByDate.get(date)?.done ? 1 : 0), 0);
+    return done / dates.length;
+  }
+
+  function getStageProgress(plan, stageId, completions) {
+    const stages = plan && Array.isArray(plan.stages) ? plan.stages : [];
+    const stage = stages.find((candidate) => candidate && candidate.id === stageId);
+    const items = plan && Array.isArray(plan.items) ? plan.items.filter((item) => item && item.stageId === stageId) : [];
+    if (!stage || items.length === 0) return 0;
+    const range = { startDate: stage.startDate || plan.startDate, endDate: stage.endDate || plan.endDate };
+    const totalWeight = items.reduce((total, item) => total + (item.weight || 1), 0);
+    if (totalWeight <= 0) return 0;
+    return items.reduce((total, item) => total + getItemProgress(item, completions, range) * (item.weight || 1), 0) / totalWeight;
+  }
+
+  function getPlanProgress(plan, completions) {
+    const stages = plan && Array.isArray(plan.stages) ? plan.stages : [];
+    if (stages.length === 0) return 0;
+    const totalWeight = stages.reduce((total, stage) => total + (stage.weight || 1), 0);
+    if (totalWeight <= 0) return 0;
+    return stages.reduce((total, stage) => total + getStageProgress(plan, stage.id, completions) * (stage.weight || 1), 0) / totalWeight;
+  }
+
+  function validSessionMinutes(session) {
+    const minutes = Number(session && (session.minutes ?? session.durationMinutes));
+    return Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
+  }
+
+  const MAX_SESSION_MS = 1440 * 60000;
+
+  function boundedTimerDuration(timer) {
+    const duration = Number(timer?.durationMs);
+    if (!Number.isFinite(duration)) return Number.POSITIVE_INFINITY;
+    return Math.min(MAX_SESSION_MS, Math.max(0, duration));
+  }
+
+  function boundedTimerTarget(timer) {
+    const target = Number(timer?.targetEndMs);
+    if (!Number.isFinite(target)) return null;
+    const startedAt = Number(timer?.startedAtMs);
+    const duration = boundedTimerDuration(timer);
+    return Number.isFinite(startedAt) && Number.isFinite(duration) ? Math.min(target, startedAt + duration) : target;
+  }
+
+  function getTimerRemaining(timer, nowMs) {
+    if (!timer || typeof timer !== 'object') return 0;
+    const maximum = boundedTimerDuration(timer);
+    if (timer.status === 'paused') {
+      const paused = Number(timer.remainingAtPauseMs);
+      return Number.isFinite(paused) ? Math.min(maximum, Math.max(0, paused)) : 0;
+    }
+    if (timer.status !== 'running') return 0;
+    const target = boundedTimerTarget(timer);
+    const now = Number(nowMs);
+    return target !== null && Number.isFinite(now) ? Math.min(maximum, Math.max(0, target - now)) : 0;
+  }
+
+  function getFocusElapsedMs(timer, nowMs) {
+    if (!timer || timer.mode !== 'focus' || !['running', 'paused'].includes(timer.status)) return 0;
+    const accumulated = Number(timer.accumulatedFocusMs);
+    const maximum = boundedTimerDuration(timer);
+    if (timer.status === 'paused' && Number.isFinite(accumulated)) return Math.min(maximum, Math.max(0, accumulated));
+    const duration = Number(timer.durationMs);
+    if (!Number.isFinite(duration)) return 0;
+    return Math.min(maximum, Math.max(0, duration - getTimerRemaining(timer, nowMs)));
+  }
+
+  function getTimerCompletionMs(timer, nowMs) {
+    const now = Number(nowMs);
+    const duration = boundedTimerDuration(timer);
+    const safeDuration = Number.isFinite(duration) ? duration : 0;
+    const rawStartedAt = Number(timer?.startedAtMs);
+    const target = boundedTimerTarget(timer);
+    const fallbackEnd = Number.isFinite(now) ? now : 0;
+    const startedAt = Number.isFinite(rawStartedAt) ? rawStartedAt : fallbackEnd - safeDuration;
+    const latest = Math.max(startedAt, Math.min(Number.isFinite(now) ? now : startedAt + safeDuration, startedAt + safeDuration));
+    const candidate = target === null ? startedAt + safeDuration : target;
+    return Math.min(latest, Math.max(startedAt, candidate));
+  }
+
+  function buildFocusSession(timer, nowMs, options = {}) {
+    if (!timer || timer.mode !== 'focus' || !['running', 'paused'].includes(timer.status)) return null;
+    const elapsed = getFocusElapsedMs(timer, nowMs);
+    if (elapsed <= 0) return null;
+    const minutes = Math.min(1440, Math.max(1, Math.ceil(elapsed / 60000)));
+    const rawEnd = Number(nowMs);
+    const endedAt = Number.isFinite(rawEnd) ? rawEnd : getTimerCompletionMs(timer, rawEnd);
+    const maximumSpan = Number.isFinite(boundedTimerDuration(timer)) ? boundedTimerDuration(timer) : Math.min(MAX_SESSION_MS, elapsed);
+    const rawStartedAt = Number(timer.startedAtMs);
+    const candidateStartedAt = Number.isFinite(rawStartedAt) ? rawStartedAt : endedAt - Math.min(maximumSpan, elapsed);
+    const startedAt = Math.min(endedAt, Math.max(endedAt - maximumSpan, candidateStartedAt));
+    return {
+      id: options.id || uid('session'), planId: timer.planId || null, itemId: timer.itemId || null,
+      itemTitleSnapshot: String(timer.itemTitleSnapshot || ''), date: String(options.date || ''),
+      startedAt, endedAt, minutes, kind: 'focus', note: String(options.note || '')
+    };
+  }
+
+  function sessionBelongsToPlan(session, plan, itemIds) {
+    if (!session || !plan) return false;
+    if (session.planId !== undefined) return session.planId === plan.id;
+    return itemIds.has(session.itemId);
+  }
+
+  function weekRange(todayISO) {
+    const today = parseISODate(todayISO);
+    if (!today) return null;
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate());
+    sunday.setDate(sunday.getDate() + 6);
+    return { startDate: formatISODate(monday), endDate: formatISODate(sunday) };
+  }
+
+  function getStudyStats(plan, sessions, completions, todayISO) {
+    const items = plan && Array.isArray(plan.items) ? plan.items : [];
+    const itemIds = new Set(items.map((item) => item.id));
+    const validSessions = (Array.isArray(sessions) ? sessions : []).filter((session) => sessionBelongsToPlan(session, plan, itemIds));
+    const totalMinutes = validSessions.reduce((total, session) => total + validSessionMinutes(session), 0);
+    const range = weekRange(todayISO);
+    const counts = { milestone: { total: 0, done: 0 }, task: { total: 0, done: 0 }, habit: { total: 0, done: 0 } };
+    items.forEach((item) => {
+      if (!counts[item.type]) return;
+      if (item.type === 'habit') {
+        const occurrences = scheduledDates(item, range);
+        counts.habit.total += occurrences.length;
+        counts.habit.done += occurrences.filter((date) => getItemProgress(item, completions, { startDate: date, endDate: date }) === 1).length;
+      } else {
+        counts[item.type].total += 1;
+        counts[item.type].done += getItemProgress(item, completions) === 1 ? 1 : 0;
+      }
+    });
+    const weekHabitRate = counts.habit.total ? counts.habit.done / counts.habit.total : 0;
+    const today = parseISODate(todayISO);
+    const activeDates = new Set();
+    (Array.isArray(completions) ? completions : []).forEach((completion) => {
+      if (completion && completion.done === true && itemIds.has(completion.itemId) && parseISODate(completion.date)) activeDates.add(completion.date);
+    });
+    validSessions.forEach((session) => {
+      if (parseISODate(session.date)) activeDates.add(session.date);
+    });
+    let streakDays = 0;
+    if (today) {
+      let cursor = formatISODate(today);
+      if (!activeDates.has(cursor)) cursor = previousDay(cursor);
+      while (cursor && activeDates.has(cursor)) {
+        streakDays += 1;
+        cursor = previousDay(cursor);
+      }
+    }
+    return { progress: getPlanProgress(plan, completions), totalMinutes, weekHabitRate, streakDays, counts };
+  }
+
+  function getTodayMinutes(plan, sessions, todayISO) {
+    const itemIds = new Set((Array.isArray(plan?.items) ? plan.items : []).map((item) => item?.id).filter(Boolean));
+    return (Array.isArray(sessions) ? sessions : []).reduce((total, session) => {
+      const kind = session?.kind ?? session?.type;
+      if (!sessionBelongsToPlan(session, plan, itemIds) || session?.date !== todayISO || !['focus', 'manual'].includes(kind)) return total;
+      return total + validSessionMinutes(session);
+    }, 0);
+  }
+
+  function getDailyTargetMinutes(plan, paceAdvice, nextItem) {
+    const paceMinutes = Number(paceAdvice?.dailyMinutes);
+    if (paceAdvice?.status !== 'insufficient' && Number.isFinite(paceMinutes) && paceMinutes > 0) return Math.max(1, Math.ceil(paceMinutes));
+    const itemMinutes = Number(nextItem?.estimateMinutes);
+    if (Number.isFinite(itemMinutes) && itemMinutes > 0) return Math.max(1, Math.ceil(itemMinutes));
+    const weeklyMinutes = Number(plan?.weeklyMinutes);
+    if (Number.isFinite(weeklyMinutes) && weeklyMinutes > 0) return Math.max(1, Math.ceil(weeklyMinutes / 7));
+    return 1;
+  }
+
+  function percentage(value) {
+    return `${Math.round(value * 100)}%`;
+  }
+
+  function insufficientAdvice() {
+    return {
+      status: 'insufficient', plannedProgress: null, actualProgress: null,
+      remainingMinutes: null, remainingDays: null, dailyMinutes: null, message: '为任务补充预计用时后，系统才能给出节奏建议。', basis: '缺少可用于可靠节奏判断的数据。'
+    };
+  }
+
+  function getPaceAdvice(plan, sessions, completions, todayISO) {
+    const start = parseISODate(plan && plan.startDate);
+    const end = parseISODate(plan && plan.endDate);
+    const today = parseISODate(todayISO);
+    if (!start || !end || !today || daysBetween(plan.startDate, plan.endDate) < 0) return insufficientAdvice('计划日期无效，无法计算学习节奏。');
+    const items = Array.isArray(plan.items) ? plan.items : [];
+    const unfinished = [];
+    let remainingMinutes = 0;
+    const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const remainingStart = dateStamp(tomorrow) > dateStamp(start) ? formatISODate(tomorrow) : plan.startDate;
+    items.forEach((item) => {
+      const estimate = Number(item && item.estimateMinutes);
+      if (!Number.isFinite(estimate) || estimate <= 0) return;
+      if (item.type === 'habit') {
+        const remainingOccurrences = scheduledDates(item, { startDate: remainingStart, endDate: plan.endDate }).length;
+        if (remainingOccurrences > 0) {
+          remainingMinutes += remainingOccurrences * estimate;
+          unfinished.push(item);
+        }
+      } else if ((item.type === 'task' || item.type === 'milestone') && getItemProgress(item, completions) < 1) {
+        remainingMinutes += estimate;
+        unfinished.push(item);
+      }
+    });
+    if (remainingMinutes <= 0) return insufficientAdvice('没有未完成事项的有效时间估算，无法给出精确节奏建议。');
+    const remainingDays = Math.max(0, daysBetween(todayISO, plan.endDate));
+    if (remainingDays <= 0) {
+      return insufficientAdvice(daysBetween(todayISO, plan.endDate) < 0 && unfinished.length ? '计划已结束但仍有未完成事项，无法给出可靠的每日节奏。' : '计划剩余天数不足，无法给出可靠的每日节奏。');
+    }
+    const totalDays = daysBetween(plan.startDate, plan.endDate);
+    const plannedProgress = totalDays === 0 ? (daysBetween(todayISO, plan.endDate) >= 0 ? 0 : 1) : Math.min(1, Math.max(0, daysBetween(plan.startDate, todayISO) / totalDays));
+    const actualProgress = getPlanProgress(plan, completions);
+    const dailyMinutes = Math.ceil(remainingMinutes / remainingDays);
+    const tolerance = Number.isFinite(Number(plan.paceTolerance)) ? Number(plan.paceTolerance) : 0.05;
+    let status = actualProgress - plannedProgress > tolerance ? 'ahead' : actualProgress - plannedProgress < -tolerance ? 'behind' : 'on-track';
+    const completedEstimatedItems = items.filter((item) => (item.type === 'task' || item.type === 'milestone') && Number(item.estimateMinutes) > 0 && getItemProgress(item, completions) === 1);
+    const completedIds = new Set(completedEstimatedItems.map((item) => item.id));
+    const itemIds = new Set(items.map((item) => item.id));
+    const linkedFocusSessions = (Array.isArray(sessions) ? sessions : []).filter((session) => {
+      const focusType = session && (session.type ?? session.kind);
+      return sessionBelongsToPlan(session, plan, itemIds) && completedIds.has(session.itemId) && validSessionMinutes(session) > 0 && (focusType === undefined || focusType === 'focus');
+    });
+    const linkedCompletedIds = new Set(linkedFocusSessions.map((session) => session.itemId));
+    const linkedCompletedItems = completedEstimatedItems.filter((item) => linkedCompletedIds.has(item.id));
+    const actualLinkedMinutes = linkedFocusSessions.reduce((total, session) => total + validSessionMinutes(session), 0);
+    const linkedEstimateMinutes = linkedCompletedItems.reduce((total, item) => total + Number(item.estimateMinutes), 0);
+    if (linkedFocusSessions.length >= 3 && actualLinkedMinutes > linkedEstimateMinutes * 1.3) status = 'inefficient';
+    const statusText = { ahead: '领先', 'on-track': '按计划', behind: '落后', inefficient: '效率偏低' }[status];
+    const basis = `实际 ${percentage(actualProgress)}，计划 ${percentage(plannedProgress)}；剩余 ${remainingMinutes} 分钟／${remainingDays} 天，建议每天 ${dailyMinutes} 分钟。`;
+    return { status, plannedProgress, actualProgress, remainingMinutes, remainingDays, dailyMinutes, message: `当前节奏${statusText}。${basis}`, basis };
+  }
+
+  function createBlankPlan(options) {
+    const startDate = options && options.startDate;
+    const unit = options && options.unit;
+    const count = Number(options && options.count);
+    const periods = buildPeriods(startDate, unit, count);
+    if (!periods.length || count > 60) throw new Error('请填写有效的计划周期。');
+    const labels = { day: '天', week: '周', month: '月' };
+    const id = uid('plan');
+    const stages = periods.map(([periodStart, periodEnd], index) => ({
+      id: uid('stage'), name: `第${index + 1}${labels[unit]}`, order: index + 1,
+      startDate: periodStart, endDate: periodEnd, generalLanguage: '', businessLegal: '', deliverable: '', notes: ''
+    }));
+    return {
+      id, templateId: 'blank', name: String(options.name || '新学习计划').trim() || '新学习计划',
+      goal: String(options.goal || '').trim(), startDate, endDate: stages.at(-1).endDate,
+      periodUnit: unit, periodCount: count, weeklyMinutes: Number(options.weeklyMinutes) || 0,
+      stages, items: [], resources: { professionalTracks: [], materials: [], strategy: '', commonMistakes: [], executionStandard: '' }
+    };
+  }
+
+  function duplicatePlan(plan) {
+    if (!plan || !plan.id) throw new Error('找不到要复制的计划。');
+    const copy = clone(plan);
+    const copiedPlanId = uid('plan');
+    const stageIds = new Map();
+    copy.id = copiedPlanId;
+    copy.name = `${String(plan.name || '未命名计划')}（副本）`;
+    copy.stages = (Array.isArray(copy.stages) ? copy.stages : []).map((stage) => {
+      const nextId = uid('stage');
+      stageIds.set(stage.id, nextId);
+      return { ...stage, id: nextId };
+    });
+    copy.items = (Array.isArray(copy.items) ? copy.items : []).map((item) => ({
+      ...item, id: uid('item'), planId: copiedPlanId,
+      stageId: item.stageId ? (stageIds.get(item.stageId) || item.stageId) : item.stageId
+    }));
+    return copy;
+  }
+
+  function toggleCompletion(completions, planId, itemId, date, done) {
+    if (!planId || !itemId || !parseISODate(date)) throw new Error('完成记录缺少必要信息。');
+    const result = [];
+    let replaced = false;
+    (Array.isArray(completions) ? completions : []).forEach((completion) => {
+      if (completion && completion.planId === planId && completion.itemId === itemId && completion.date === date) {
+        if (!replaced) {
+          result.push({ ...completion, planId, itemId, date, done: done === true });
+          replaced = true;
+        }
+        return;
+      }
+      result.push(completion);
+    });
+    if (!replaced) result.push({ planId, itemId, date, done: done === true });
+    return result;
+  }
+
+  function deleteItem(plan, itemId, sessions) {
+    if (!plan || !Array.isArray(plan.items)) throw new Error('找不到计划事项。');
+    const item = plan.items.find((candidate) => candidate && candidate.id === itemId);
+    if (!item) throw new Error('找不到要删除的事项。');
+    const affectedSessionIds = (Array.isArray(sessions) ? sessions : [])
+      .filter((session) => session && session.itemId === itemId)
+      .map((session) => session.id)
+      .filter(Boolean);
+    return { plan: { ...plan, items: plan.items.filter((candidate) => candidate && candidate.id !== itemId) }, item: clone(item), affectedSessionIds };
+  }
+
+  globalThis.DashboardCore = {
+    createDefaultState,
+    createPlanFromTemplate,
+    migrateState,
+    validateImportPayload,
+    createExportEnvelope,
+    unwrapImportPayload,
+    sanitizeStateSnapshot,
+    prepareImportedState,
+    restoreBackupSnapshot,
+    uid,
+    parseISODate,
+    formatISODate,
+    daysBetween,
+    addDuration,
+    buildPeriods,
+    createBlankPlan,
+    duplicatePlan,
+    toggleCompletion,
+    deleteItem,
+    getTimerRemaining,
+    getFocusElapsedMs,
+    getTimerCompletionMs,
+    buildFocusSession,
+    getItemProgress,
+    getStageProgress,
+    getPlanProgress,
+    getStudyStats,
+    getTodayMinutes,
+    getDailyTargetMinutes,
+    getPaceAdvice
+  };
+})();
+  </script>
+
+  <script id="dashboard-app">
+(() => {
+  'use strict';
+  const STORAGE_KEY = 'goalLearningDashboard.v1';
+  const { createDefaultState, createPlanFromTemplate, createBlankPlan, duplicatePlan: copyPlan, toggleCompletion: setCompletion, deleteItem: removeItem, buildPeriods, uid, migrateState, createExportEnvelope, prepareImportedState, restoreBackupSnapshot, getStudyStats, getTodayMinutes, getDailyTargetMinutes, getPaceAdvice, getStageProgress, getItemProgress, getTimerRemaining, getTimerCompletionMs, buildFocusSession, parseISODate } = globalThis.DashboardCore;
+  const todayISO = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  };
+  const clone = (value) => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+  let state;
+  const view = { selectedStageId: null, searchQuery: '', hideCompleted: false, mode: 'stage', reviewWeekStart: null };
+  const dialogTriggers = new Map();
+  let pendingConfirm = null;
+  let pendingConfirmCancel = null;
+  let colorSchemeMedia = null;
+  const STORAGE_WARNING = '本地保存不可用：当前页面内的更改仍有效，但关闭后可能丢失。请尽快导出备份。';
+
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>'"]/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    }[character]));
+  }
+
+  function clampPercent(value) {
+    const numeric = Number(value);
+    const normalized = numeric > 1 ? numeric / 100 : numeric;
+    return Math.min(100, Math.max(0, Math.round((Number.isFinite(normalized) ? normalized : 0) * 100)));
+  }
+
+  function getActivePlan() {
+    const plans = Array.isArray(state?.plans) ? state.plans : [];
+    return plans.find((plan) => plan?.id === state?.activePlanId) || plans[0] || null;
+  }
+
+  function getSelectedStage(plan = getActivePlan()) {
+    const stages = Array.isArray(plan?.stages) ? plan.stages : [];
+    return stages.find((stage) => stage?.id === view.selectedStageId) || stages[0] || null;
+  }
+
+  function formatDateRange(stage) {
+    if (!stage?.startDate && !stage?.endDate) return '尚未设置日期';
+    return `${escapeHTML(stage.startDate || '未设置')} 至 ${escapeHTML(stage.endDate || '未设置')}`;
+  }
+
+  function itemDone(item, plan, stage) {
+    const range = stage ? { startDate: stage.startDate || plan?.startDate, endDate: stage.endDate || plan?.endDate } : undefined;
+    return getItemProgress(item, state?.completions || [], range) >= 1;
+  }
+
+  function mondayISO(isoDate = todayISO()) {
+    const date = new Date(`${isoDate}T00:00:00`);
+    date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function isoWeekValue(monday) {
+    const date = new Date(`${monday}T00:00:00`);
+    date.setDate(date.getDate() + 3);
+    const year = date.getFullYear();
+    const firstThursday = new Date(year, 0, 4);
+    firstThursday.setDate(firstThursday.getDate() + ((4 - firstThursday.getDay() + 7) % 7));
+    const week = 1 + Math.round((date - firstThursday) / 604800000);
+    return `${year}-W${String(week).padStart(2, '0')}`;
+  }
+
+  function mondayFromWeekValue(value) {
+    const match = /^(\d{4})-W(\d{2})$/.exec(value || '');
+    if (!match) return null;
+    const year = Number(match[1]);
+    const week = Number(match[2]);
+    if (week < 1 || week > 53) return null;
+    const firstMonday = new Date(year, 0, 4);
+    firstMonday.setDate(firstMonday.getDate() - ((firstMonday.getDay() + 6) % 7));
+    firstMonday.setDate(firstMonday.getDate() + (week - 1) * 7);
+    return `${firstMonday.getFullYear()}-${String(firstMonday.getMonth() + 1).padStart(2, '0')}-${String(firstMonday.getDate()).padStart(2, '0')}`;
+  }
+
+  function weekdayFor(isoDate) {
+    return ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date(`${isoDate}T00:00:00`).getDay()];
+  }
+
+  function openDialog(id, trigger) {
+    const dialog = document.getElementById(id);
+    if (!dialog) return;
+    if (trigger) dialogTriggers.set(id, {
+      element: trigger,
+      id: trigger.id || '',
+      action: trigger.dataset?.action || '',
+      itemId: trigger.dataset?.itemId || '',
+      stageId: trigger.dataset?.stageId || '',
+      direction: trigger.dataset?.direction || ''
+    });
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function resolveConnectedDialogTrigger(trigger, root = document) {
+    const original = trigger?.element || trigger;
+    if (original?.isConnected) return original;
+    const triggerId = trigger?.id || original?.id;
+    if (triggerId) {
+      const replacement = root.getElementById?.(triggerId);
+      if (replacement?.isConnected) return replacement;
+    }
+    const candidates = root.querySelectorAll?.('[data-action], [data-stage-id]') || [];
+    return [...candidates].find((candidate) => candidate.isConnected &&
+      (!trigger?.action || candidate.dataset?.action === trigger.action) &&
+      (!trigger?.itemId || candidate.dataset?.itemId === trigger.itemId) &&
+      (!trigger?.stageId || candidate.dataset?.stageId === trigger.stageId) &&
+      (!trigger?.direction || candidate.dataset?.direction === trigger.direction)
+    ) || null;
+  }
+
+  function restoreDialogFocus(id) {
+    const trigger = dialogTriggers.get(id);
+    dialogTriggers.delete(id);
+    resolveConnectedDialogTrigger(trigger)?.focus?.();
+  }
+
+  function closeDialog(id) {
+    const dialog = document.getElementById(id);
+    if (!dialog) return;
+    const cancel = id === 'confirm-dialog' ? pendingConfirmCancel : null;
+    if (id === 'confirm-dialog') { pendingConfirm = null; pendingConfirmCancel = null; }
+    if (dialog.open) dialog.close();
+    restoreDialogFocus(id);
+    cancel?.();
+  }
+
+  function announce(message) {
+    const target = document.getElementById('announcement');
+    if (target) target.textContent = message;
+  }
+
+  function commitState(message) {
+    Storage.save(state);
+    renderApp();
+    announce(message);
+  }
+
+  const Storage = {
+    warning: null,
+    isFirstOpen: false,
+    load() {
+      this.warning = null;
+      this.isFirstOpen = false;
+      try {
+        const text = localStorage.getItem(STORAGE_KEY);
+        if (!text) {
+          this.isFirstOpen = true;
+          return createDefaultState(todayISO());
+        }
+        return migrateState(JSON.parse(text));
+      } catch (error) {
+        this.warning = STORAGE_WARNING;
+        return createDefaultState(todayISO());
+      }
+    },
+    save(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (error) {
+        this.warning = STORAGE_WARNING;
+        return false;
+      }
+    },
+    remove() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        return true;
+      } catch (error) {
+        this.warning = STORAGE_WARNING;
+        return false;
+      }
+    },
+    exportData(state, exportedAt = new Date().toISOString()) {
+      const filename = `learning-dashboard-backup-${todayISO()}.json`;
+      const envelope = createExportEnvelope(state, exportedAt);
+      return { filename, envelope, text: JSON.stringify(envelope, null, 2) };
+    },
+    export(state) {
+      const backup = this.exportData(state);
+      const blob = new Blob([backup.text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = backup.filename;
+      document.body?.append?.(link);
+      link.click();
+      link.remove?.();
+      URL.revokeObjectURL(url);
+      return backup.filename;
+    },
+    import(text, currentState) {
+      let payload;
+      try {
+        payload = JSON.parse(text);
+      } catch (error) {
+        throw new Error('备份文件不是有效的 JSON。');
+      }
+      const prepared = prepareImportedState(payload, currentState);
+      if (!prepared.ok) throw new Error(prepared.message);
+      return prepared.state;
+    }
+  };
+
+  const Timer = (() => {
+    let intervalId = null;
+    const clearIntervalIfNeeded = () => {
+      if (intervalId !== null) globalThis.clearInterval?.(intervalId);
+      intervalId = null;
+    };
+    const updateReadout = () => {
+      const readout = document.getElementById('timer-readout');
+      if (readout) readout.textContent = formatTimerReadout(state?.timer);
+      const investmentReadout = document.getElementById('today-investment-readout');
+      if (investmentReadout && state?.timer?.mode === 'focus') investmentReadout.textContent = formatTimerReadout(state.timer);
+    };
+    const localISOFromMs = (ms) => {
+      const date = new Date(ms);
+      return Number.isFinite(date.getTime()) ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` : todayISO();
+    };
+    const configuredMinutes = (mode) => {
+      const minutes = Number(state?.settings?.[mode === 'break' ? 'breakMinutes' : 'focusMinutes']);
+      const maximum = mode === 'break' ? 60 : 180;
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > maximum) throw new Error(mode === 'break' ? '休息时长应为 1 到 60 分钟。' : '专注时长应为 1 到 180 分钟。');
+      return minutes;
+    };
+    const normalizedSession = (timer, nowMs) => {
+      const base = buildFocusSession(timer, nowMs, { id: uid('session'), date: localISOFromMs(nowMs) });
+      if (!base) return null;
+      const plan = planAt(timer.planId);
+      const item = plan?.items?.find((candidate) => candidate?.id === timer.itemId) || null;
+      return { ...base, planId: plan ? plan.id : null, itemId: item ? item.id : null, itemTitleSnapshot: base.itemTitleSnapshot || item?.title || '' };
+    };
+    const saveAndRender = (message) => {
+      Storage.save(state);
+      renderApp();
+      if (message) announce(message);
+    };
+    const clear = (message) => {
+      clearIntervalIfNeeded();
+      state.timer = null;
+      saveAndRender(message);
+    };
+    const complete = (message, completionMs = Date.now()) => {
+      const timer = state?.timer;
+      if (!timer) return;
+      clearIntervalIfNeeded();
+      state.timer = null;
+      let session = null;
+      if (timer.mode === 'focus') {
+        session = normalizedSession(timer, completionMs);
+        if (session) state.sessions = [...(state.sessions || []), session];
+      }
+      saveAndRender(message || (timer.mode === 'break' ? '休息结束，可以开始专注。' : session ? '专注完成，已记录学习时间。' : '计时已结束，未产生学习记录。'));
+    };
+    const ensureInterval = () => {
+      clearIntervalIfNeeded();
+      if (state?.timer?.status === 'running') intervalId = globalThis.setInterval?.(() => Timer.tick(), 1000) ?? null;
+    };
+    const Timer = {
+      start(options = {}) {
+        if (state?.timer) {
+          askConfirm('已有计时器', '当前计时仍在进行。选择“保留当前计时”可继续；选择“取消并开始新的”会丢弃当前计时。', () => {
+            clearIntervalIfNeeded();
+            state.timer = null;
+            Timer.start(options);
+          }, options.trigger, '取消并开始新的', '保留当前计时');
+          return;
+        }
+        const mode = options.mode === 'break' ? 'break' : 'focus';
+        const now = Date.now();
+        const plan = planAt(options.planId) || (options.planId ? null : getActivePlan());
+        const item = options.itemId && plan?.items?.find((candidate) => candidate?.id === options.itemId);
+        const durationMs = configuredMinutes(mode) * 60000;
+        state.timer = {
+          mode, status: 'running', planId: plan?.id || null, itemId: item?.id || null,
+          itemTitleSnapshot: String(options.itemTitleSnapshot || item?.title || ''), startedAtMs: now,
+          targetEndMs: now + durationMs, remainingAtPauseMs: null, accumulatedFocusMs: 0, durationMs
+        };
+        ensureInterval();
+        saveAndRender(mode === 'break' ? '已开始休息计时。' : '已开始专注计时。');
+      },
+      pause() {
+        const timer = state?.timer;
+        if (!timer || timer.status !== 'running') return;
+        const remaining = getTimerRemaining(timer, Date.now());
+        state.timer = { ...timer, status: 'paused', remainingAtPauseMs: remaining, accumulatedFocusMs: timer.mode === 'focus' ? Math.max(0, Number(timer.durationMs) - remaining) : 0 };
+        clearIntervalIfNeeded();
+        saveAndRender('计时已暂停。');
+      },
+      resume() {
+        const timer = state?.timer;
+        if (!timer || timer.status !== 'paused') return;
+        const remaining = getTimerRemaining(timer, Date.now());
+        const now = Date.now();
+        const targetEndMs = now + remaining;
+        state.timer = { ...timer, status: 'running', startedAtMs: targetEndMs - Number(timer.durationMs), targetEndMs, remainingAtPauseMs: null };
+        ensureInterval();
+        saveAndRender('计时已继续。');
+      },
+      finish(confirmShort = true, completionMs = Date.now()) {
+        const timer = state?.timer;
+        if (!timer) return;
+        const remaining = getTimerRemaining(timer, completionMs);
+        const effectiveCompletionMs = timer.status === 'running' && remaining <= 0 ? getTimerCompletionMs(timer, completionMs) : completionMs;
+        if (timer.mode === 'break') return complete('休息结束，可以开始专注。', effectiveCompletionMs);
+        const elapsed = Math.max(0, Number(timer.durationMs) - getTimerRemaining(timer, effectiveCompletionMs));
+        if (confirmShort && elapsed > 0 && elapsed < 60000) {
+          askConfirm('专注不足一分钟', '保存后将按 1 分钟记录；也可以放弃本次计时。', () => complete('已按 1 分钟保存专注记录。', effectiveCompletionMs), null, '保存 1 分钟', '放弃本次', () => clear('已放弃本次计时。'));
+          return;
+        }
+        complete(null, effectiveCompletionMs);
+      },
+      cancel(confirmCancel = true) {
+        if (!state?.timer) return;
+        if (!confirmCancel) return clear('已取消计时，未保存学习记录。');
+        askConfirm('取消计时', '取消后不会保存本次学习记录。', () => Timer.cancel(false), null, '取消计时', '保留计时');
+      },
+      restore() {
+        clearIntervalIfNeeded();
+        const timer = state?.timer;
+        if (!timer || !['running', 'paused'].includes(timer.status)) { if (timer) { state.timer = null; Storage.save(state); } return; }
+        const now = Date.now();
+        if (timer.status === 'running' && getTimerRemaining(timer, now) <= 0) return Timer.finish(false, getTimerCompletionMs(timer, now));
+        if (timer.status === 'running') ensureInterval();
+        updateReadout();
+      },
+      tick() {
+        const timer = state?.timer;
+        if (!timer || timer.status !== 'running') return clearIntervalIfNeeded();
+        const now = Date.now();
+        if (getTimerRemaining(timer, now) <= 0) return Timer.finish(false, getTimerCompletionMs(timer, now));
+        updateReadout();
+      },
+      addManualSession(values = {}) {
+        const minutes = Number(values.minutes);
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) throw new Error('补记时长应为 1 到 1440 分钟。');
+        if (!parseISODate(String(values.date || ''))) throw new Error('请选择有效日期。');
+        const plan = planAt(values.planId) || getActivePlan();
+        const item = values.itemId && plan?.items?.find((candidate) => candidate?.id === values.itemId);
+        const now = Date.now();
+        state.sessions = [...(state.sessions || []), {
+          id: uid('session'), planId: plan?.id || null, itemId: item?.id || null, itemTitleSnapshot: item?.title || '',
+          date: values.date, startedAt: now, endedAt: now, minutes, kind: 'manual', note: String(values.note || '').trim()
+        }];
+        saveAndRender('已补记学习时间。');
+      }
+    };
+    return Timer;
+  })();
+
+  function renderPlanNav(plan) {
+    const plans = Array.isArray(state?.plans) ? state.plans : [];
+    const options = plans.map((candidate) => `<option value="${escapeHTML(candidate?.id)}"${candidate?.id === plan?.id ? ' selected' : ''}>${escapeHTML(candidate?.name || '未命名计划')}</option>`).join('');
+    const theme = ['system', 'light', 'dark'].includes(state?.settings?.theme) ? state.settings.theme : 'system';
+    const themeOptions = [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([value, label]) => `<option value="${value}"${theme === value ? ' selected' : ''}>${label}</option>`).join('');
+    const restoreDisabled = state?.backupSnapshot ? '' : ' disabled';
+    const menuContents = (includeManagement = false) => `${includeManagement ? '<button type="button" class="button-quiet" data-action="edit-plan">编辑计划</button><button type="button" class="button-quiet" data-action="duplicate-plan">复制计划</button>' : ''}<button type="button" class="button-quiet" data-action="delete-plan">删除计划</button><div class="menu-divider" aria-hidden="true"></div><button type="button" class="button-quiet" data-action="export-backup">导出备份</button><button type="button" class="button-quiet" data-action="import-backup">导入备份</button><button type="button" class="button-quiet" data-action="restore-snapshot"${restoreDisabled}>恢复上次导入前快照</button><div class="menu-divider" aria-hidden="true"></div><label class="menu-field"><span>外观主题</span><select data-theme-selector aria-label="外观主题">${themeOptions}</select></label><button type="button" class="button-quiet" data-action="open-timer-settings">计时设置</button>`;
+    return `
+      <label class="field"><span class="visually-hidden">当前计划</span><select id="plan-switcher" data-testid="plan-switcher" aria-label="切换学习计划" ${plans.length ? '' : 'disabled'}>${options || '<option>暂无计划</option>'}</select></label>
+      <label class="field search-field"><span class="visually-hidden">搜索任务</span><input id="task-search" type="search" aria-label="搜索任务" value="${escapeHTML(view.searchQuery)}" placeholder="搜索任务、习惯或计划"></label>
+      <div class="topbar-actions">
+        <button id="new-plan-button" type="button" class="button-primary" data-action="new-plan" aria-label="新建计划">新建计划</button>
+        <button type="button" class="button-secondary desktop-management" data-action="edit-plan">编辑计划</button>
+        <button type="button" class="button-secondary desktop-management" data-action="duplicate-plan">复制计划</button>
+        <details class="more-menu"><summary class="menu-summary">更多</summary><div class="menu-popover">${menuContents()}</div></details>
+        <details class="mobile-management"><summary class="menu-summary">管理计划</summary><div class="menu-popover">${menuContents(true)}</div></details>
+      </div>`;
+  }
+
+  function renderStageNav(plan) {
+    const stages = Array.isArray(plan?.stages) ? [...plan.stages].sort((a, b) => Number(a.order || 0) - Number(b.order || 0)) : [];
+    return `<div class="rail-brand"><h1>每日精进</h1><p>目标学习看板</p></div>
+      <div class="rail-today"><button type="button" class="rail-today-button" data-action="select-today">今日学习</button></div>
+      <h2 class="stage-nav-heading">学习阶段</h2>
+      ${stages.length ? `<div class="stage-list">${stages.map((stage) => {
+        const progress = clampPercent(getStageProgress(plan, stage.id, state?.completions || []));
+        const selected = stage.id === getSelectedStage(plan)?.id;
+        return `<button type="button" class="stage-button" data-stage-id="${escapeHTML(stage.id)}" aria-current="${selected ? 'step' : 'false'}"><span><strong>${escapeHTML(stage.name || '未命名阶段')}</strong><span class="meta stage-date"><span>${escapeHTML(stage.startDate || '未设置')} 至</span><span>${escapeHTML(stage.endDate || '未设置')} · ${progress}%</span></span></span></button>`;
+      }).join('')}</div>` : '<p class="empty-state">这个计划还没有阶段。</p>'}
+      <div class="rail-settings"><button type="button" class="button-quiet" data-action="edit-plan">计划设置</button></div>`;
+  }
+
+  function renderOverview(plan, stats) {
+    if (!plan) return '<div class="overview-goal"><h2 id="overview-title">还没有学习计划</h2><p>点击“新建计划”开始建立一个可追踪的目标。</p></div><div id="stage-journey" data-testid="stage-journey"></div>';
+    const progress = clampPercent(stats.progress);
+    const stages = Array.isArray(plan.stages) ? [...plan.stages].sort((a, b) => Number(a.order || 0) - Number(b.order || 0)) : [];
+    const planEnd = stages.at(-1)?.endDate || plan.endDate;
+    const selectedStage = getSelectedStage(plan);
+    return `<div class="overview-top">
+        <div class="overview-goal"><h2 id="overview-title">${escapeHTML(plan.name || '未命名计划')}</h2><p>${escapeHTML(plan.goal || '尚未填写学习目标。')}</p></div>
+        <div class="plan-period"><span class="meta">计划周期</span><strong>${escapeHTML(plan.startDate || '未设置')} 至 ${escapeHTML(planEnd || '未设置')}</strong></div>
+        <div class="progress-ring" style="--progress:${progress}%" role="progressbar" aria-label="计划总进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><strong>${progress}%</strong></div>
+      </div>
+      <div id="stage-journey" class="stage-journey" data-testid="stage-journey" aria-label="计划阶段旅程">${stages.map((stage, index) => `<button type="button" class="journey-node" data-stage-id="${escapeHTML(stage.id)}" aria-current="${stage.id === selectedStage?.id ? 'step' : 'false'}"><strong>${escapeHTML(stage.name || `第 ${index + 1} 阶段`)}</strong><span>${escapeHTML((stage.startDate || '').slice(5))}–${escapeHTML((stage.endDate || '').slice(5))}</span></button>`).join('')}</div>`;
+  }
+
+  function nextPriorityItem(plan, stage) {
+    const today = todayISO();
+    const priorityRank = { high: 0, medium: 1, low: 2 };
+    return (Array.isArray(plan?.items) ? plan.items : []).filter((item) => {
+      const itemStage = (plan.stages || []).find((candidate) => candidate.id === item.stageId) || stage;
+      return item && !itemDone(item, plan, item.type === 'habit' ? { startDate: today, endDate: today } : itemStage);
+    }).sort((a, b) => {
+      const rank = (item) => {
+        const dueToday = item.type !== 'habit' && ((item.planDate && item.planDate <= today) || (item.dueDate && item.dueDate <= today));
+        if (dueToday) return 0;
+        if (item.type !== 'habit' && item.stageId === stage?.id) return 1;
+        if (item.type !== 'habit') return 2;
+        if (item.stageId === stage?.id && item.repeat?.weekdays?.includes(weekdayFor(today))) return 3;
+        return 4;
+      };
+      return rank(a) - rank(b) || (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1) || Number(a.order || 0) - Number(b.order || 0);
+    })[0] || null;
+  }
+
+  function renderTodayFocus(plan, stage) {
+    const nextItem = nextPriorityItem(plan, stage);
+    const advice = getPaceAdvice(plan, state?.sessions || [], state?.completions || [], todayISO());
+    const todayMinutes = Math.round(getTodayMinutes(plan, state?.sessions || [], todayISO()));
+    const targetMinutes = getDailyTargetMinutes(plan, advice, nextItem);
+    const targetPercent = clampPercent(todayMinutes / targetMinutes);
+    const activeFocus = state?.timer?.mode === 'focus' && ['running', 'paused'].includes(state.timer.status);
+    const met = todayMinutes >= targetMinutes;
+    const ringValue = activeFocus ? formatTimerReadout(state.timer) : met ? `${Math.round(todayMinutes / targetMinutes * 100)}%` : `${todayMinutes} / ${targetMinutes}`;
+    const ringLabel = activeFocus ? (state.timer.status === 'paused' ? '已暂停' : '专注中') : '今日投入';
+    const ringNote = activeFocus ? escapeHTML(state.timer.itemTitleSnapshot || '自由专注') : met ? '今日目标已完成' : `建议完成 ${targetMinutes} 分钟`;
+    const date = new Date(`${todayISO()}T00:00:00`);
+    const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+    const typeLabel = { milestone: '里程碑', task: '一次性任务', habit: '每周习惯' }[nextItem?.type] || '学习事项';
+    return `<div class="today-heading"><h2>今天学什么</h2><span class="meta">${escapeHTML(todayISO())}（${weekday}）</span></div>
+      <section class="today-focus-card" aria-label="今日重点">
+        <div id="today-investment" class="today-investment" data-testid="today-investment"><div class="investment-ring" style="--progress:${targetPercent}%" role="progressbar" aria-label="今日投入进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${targetPercent}"><div class="investment-copy"><span>${ringLabel}</span><strong id="today-investment-readout">${ringValue}</strong><small>${activeFocus ? '' : '分钟'}</small></div></div><p class="investment-note">${ringNote}</p></div>
+        <div id="next-focus-task" class="next-focus-task" data-testid="next-focus-task"><span class="meta">下一步重点任务</span><h3>${escapeHTML(nextItem?.title || '当前没有待完成事项')}</h3><div class="next-focus-meta"><span class="tag">${typeLabel}</span><span class="meta">预计 ${Math.max(0, Math.round(Number(nextItem?.estimateMinutes) || 0))} 分钟</span></div><p class="meta">${escapeHTML(nextItem?.description || stage?.deliverable || '可以新建事项，为今天安排明确的下一步。')}</p></div>
+        <div class="focus-actions"><button type="button" class="button-primary" data-action="timer-start" data-mode="focus" data-plan-id="${escapeHTML(plan.id)}" data-item-id="${escapeHTML(nextItem?.id || '')}" data-item-title="${escapeHTML(nextItem?.title || '')}" ${nextItem ? '' : 'disabled'}>开始专注</button><button type="button" class="button-secondary" data-action="focus-item" data-item-id="${escapeHTML(nextItem?.id || '')}" ${nextItem ? '' : 'disabled'}>查看任务详情</button></div>
+      </section>`;
+  }
+
+  function renderItemCard(item, plan, stage) {
+    const today = todayISO();
+    const done = itemDone(item, plan, item.type === 'habit' ? { startDate: today, endDate: today } : stage);
+    const labels = { milestone: '里程碑', task: '一次性任务', habit: '每周习惯' };
+    const minutes = Math.max(0, Math.round(Number(item?.estimateMinutes) || 0));
+    const dayLabels = { monday: '一', tuesday: '二', wednesday: '三', thursday: '四', friday: '五', saturday: '六', sunday: '日' };
+    const habitDays = item.type === 'habit' ? (item.repeat?.weekdays || []).map((day) => `<span class="weekday-pill">${escapeHTML(dayLabels[day] || day)}</span>`).join('') : '';
+    return `<article class="item-card" data-item-card="${escapeHTML(item?.id)}" data-complete="${done}">
+      <input class="item-check" type="checkbox" data-item-toggle="${escapeHTML(item?.id)}" aria-label="${escapeHTML(item?.title || '学习事项')}完成状态" ${done ? 'checked' : ''}>
+      <div><h4>${escapeHTML(item?.title || '未命名事项')}</h4><p><span class="tag">${labels[item?.type] || '学习事项'}</span><span class="meta">预计 ${minutes} 分钟 · ${done ? '今日已完成' : '未完成'}${item.needsReschedule ? ' · 需重新安排' : ''}</span>${habitDays ? `<span class="weekday-pills">${habitDays}</span>` : ''}</p>${item.description ? `<p class="meta">${escapeHTML(item.description)}</p>` : ''}${item._stageLabel ? `<p class="meta">阶段：${escapeHTML(item._stageLabel)}</p>` : ''}${item.needsReschedule ? '<p class="warning-note">原阶段已变更，请检查日期安排。</p>' : ''}</div>
+      <div class="item-actions"><button type="button" class="button-primary" data-action="timer-start" data-mode="focus" data-plan-id="${escapeHTML(plan.id)}" data-item-id="${escapeHTML(item.id)}" data-item-title="${escapeHTML(item.title || '')}" aria-label="开始专注：${escapeHTML(item.title || '学习事项')}">开始专注</button><button type="button" class="button-quiet" data-action="edit-item" data-item-id="${escapeHTML(item.id)}">编辑</button><button type="button" class="button-quiet" data-action="duplicate-item" data-item-id="${escapeHTML(item.id)}">复制</button><button type="button" class="button-quiet" data-action="move-item" data-direction="up" data-item-id="${escapeHTML(item.id)}">上移</button><button type="button" class="button-quiet" data-action="move-item" data-direction="down" data-item-id="${escapeHTML(item.id)}">下移</button><button type="button" class="button-danger" data-action="delete-item" data-item-id="${escapeHTML(item.id)}">删除</button></div>
+    </article>`;
+  }
+
+  function renderItems(plan, stage) {
+    if (!plan) return '<div class="board-heading"><div><h2 id="task-board-title">暂无计划</h2></div></div><p class="empty-state">新建计划后，任务会显示在这里。</p>';
+    if (!stage) return `${renderTodayFocus(plan, null)}<div class="stage-work"><div class="board-heading"><div><h2 id="task-board-title">暂无阶段</h2></div></div><p class="empty-state">为这个计划添加阶段后即可安排任务。</p></div>`;
+    const query = view.searchQuery.trim().toLocaleLowerCase();
+    const sourceItems = Array.isArray(plan.items) ? plan.items : [];
+    const stageLabels = new Map((plan.stages || []).map((candidate) => [candidate.id, candidate.name || '未命名阶段']));
+    const today = todayISO();
+    const stageItems = query ? sourceItems : view.mode === 'today'
+      ? sourceItems.filter((item) => item && ((item.type === 'habit' && item.repeat?.weekdays?.includes(weekdayFor(today))) || ((item.type === 'task' || item.type === 'milestone') && ((item.planDate === today) || (item.dueDate && item.dueDate <= today && !itemDone(item, plan, null))))))
+      : sourceItems.filter((item) => item && (item.stageId === stage.id || item.type === 'habit'));
+    const visibleItems = stageItems.filter((item) => {
+      const itemStage = (plan.stages || []).find((candidate) => candidate.id === item.stageId) || stage;
+      if (view.hideCompleted && itemDone(item, plan, item.type === 'habit' ? { startDate: today, endDate: today } : itemStage)) return false;
+      const haystack = [item.title, item.description, item.category, ...(Array.isArray(item.tags) ? item.tags : [])].join(' ').toLocaleLowerCase();
+      return !query || haystack.includes(query);
+    }).map((item) => ({ ...item, _stageLabel: query ? stageLabels.get(item.stageId) : '' }));
+    const groups = [['task', '一次性任务'], ['habit', '每周习惯'], ['milestone', '里程碑']];
+    const empty = !visibleItems.length;
+    const orderedStages = [...(plan.stages || [])].sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+    const stageIndex = orderedStages.findIndex((candidate) => candidate.id === stage.id);
+    const upDisabled = stageIndex <= 0 ? ' disabled' : '';
+    const downDisabled = stageIndex < 0 || stageIndex >= orderedStages.length - 1 ? ' disabled' : '';
+    return `${renderTodayFocus(plan, stage)}<section class="stage-work"><div class="board-heading"><div><h2 id="task-board-title">当前阶段：${escapeHTML(stage.name || '未命名阶段')}</h2><p class="meta">${formatDateRange(stage)}</p><p class="deliverable">${view.mode === 'today' ? '显示今日、逾期与按今日安排的习惯。' : `交付物：${escapeHTML(stage.deliverable || '尚未设置')}`}</p></div><div class="button-row"><select id="item-view-selector" aria-label="事项视图"><option value="stage"${view.mode === 'stage' ? ' selected' : ''}>阶段任务</option><option value="today"${view.mode === 'today' ? ' selected' : ''}>今日计划</option></select><button id="hide-completed-toggle" type="button" class="button-secondary" aria-pressed="${view.hideCompleted}" data-hide-completed="true">${view.hideCompleted ? '显示已完成' : '隐藏已完成'}</button><button id="add-item-button" type="button" class="button-primary" data-action="new-item">新建事项</button><button type="button" class="button-quiet" data-action="edit-stage">管理阶段</button><button type="button" class="button-quiet" data-action="move-stage" data-direction="up" aria-label="将当前阶段上移"${upDisabled}>阶段上移</button><button type="button" class="button-quiet" data-action="move-stage" data-direction="down" aria-label="将当前阶段下移"${downDisabled}>阶段下移</button></div></div>${empty ? `<p class="empty-state">${query || view.hideCompleted ? '没有匹配的事项。' : '这个视图暂无事项。'}${query || view.hideCompleted ? ' <button type="button" class="button-quiet" data-action="clear-filters">清除筛选</button>' : ''}</p>` : ''}${groups.map(([type, label]) => {
+      const items = visibleItems.filter((item) => item.type === type).sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+      return items.length ? `<section class="group" aria-labelledby="group-${type}"><h3 id="group-${type}">${label}</h3><div class="item-list">${items.map((item) => renderItemCard(item, plan, stage)).join('')}</div></section>` : '';
+    }).join('')}</section>`;
+  }
+
+  function weekMinutesForPlan(plan, weekStart) {
+    const start = new Date(`${weekStart}T00:00:00`);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+    const endISO = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+    const itemIds = new Set((plan.items || []).map((item) => item.id));
+    return (state.sessions || []).reduce((total, session) => {
+      const belongs = session?.planId !== undefined ? session.planId === plan.id : itemIds.has(session?.itemId);
+      const kind = session?.kind ?? session?.type;
+      const minutes = Number(session?.minutes ?? session?.durationMinutes);
+      return belongs && session.date >= weekStart && session.date <= endISO && ['focus', 'manual'].includes(kind) && Number.isFinite(minutes) && minutes > 0 ? total + minutes : total;
+    }, 0);
+  }
+
+  function renderReviewPanel(plan, stage, advice) {
+    if (!plan) return '<div id="insight-column" data-testid="insight-column"><h2 id="review-panel-title">学习概览</h2><p class="empty-state">建立计划后可查看学习节奏。</p></div>';
+    const stats = getStudyStats(plan, state?.sessions || [], state?.completions || [], todayISO());
+    const statusLabel = { ahead: '领先', 'on-track': '按计划', behind: '落后', inefficient: '效率偏低', insufficient: '数据不足' }[advice.status] || '数据不足';
+    const currentWeekStart = mondayISO();
+    const reviewWeekStart = view.reviewWeekStart || currentWeekStart;
+    const review = (state.reviews || []).find((candidate) => candidate && candidate.planId === plan.id && candidate.weekStart === reviewWeekStart) || {};
+    const weekMinutes = Math.round(weekMinutesForPlan(plan, currentWeekStart));
+    const weeklyTarget = Math.max(0, Math.round(Number(plan.weeklyMinutes) || 0));
+    const weeklyPercent = weeklyTarget ? clampPercent(weekMinutes / weeklyTarget) : 0;
+    const stageProgress = clampPercent(getStageProgress(plan, stage?.id, state?.completions || []));
+    const resources = plan.resources && typeof plan.resources === 'object' ? plan.resources : {};
+    const resourceList = (values, emptyLabel) => {
+      const safeValues = Array.isArray(values) ? values.filter((value) => String(value || '').trim()) : [];
+      return safeValues.length ? `<ul class="resource-list">${safeValues.map((value) => `<li>${escapeHTML(value)}</li>`).join('')}</ul>` : `<p class="meta">${emptyLabel}</p>`;
+    };
+    return `<div id="insight-column" data-testid="insight-column"><h2 id="review-panel-title">学习概览</h2><div class="review-stack">
+      <section class="review-block overview-metrics"><div class="overview-metric"><span class="meta">连续学习</span><strong>${stats.streakDays} 天</strong></div><div class="overview-metric"><span class="meta">本周学习</span><strong>${weekMinutes} 分钟</strong></div><div class="overview-metric"><span class="meta">本阶段进度</span><strong>${stageProgress}%</strong></div></section>
+      <section class="review-block"><h3>打卡连续天数</h3><div class="streak-number"><strong>${stats.streakDays} 天</strong><span class="meta">继续加油，养成学习习惯。</span></div></section>
+      <section class="review-block"><h3>本周目标 <span class="meta">每周 ${weeklyTarget} 分钟</span></h3><div class="overview-metric"><strong>${weekMinutes} / ${weeklyTarget} 分钟</strong><span class="meta">${weeklyPercent}%</span></div><span class="progress-track" role="progressbar" aria-label="本周学习目标" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${weeklyPercent}"><span class="progress-bar" style="--progress:${weeklyPercent}%"></span></span></section>
+      <section class="review-block"><h3>每周复盘</h3><p class="meta">${review.progress ? escapeHTML(review.progress) : '完成本周学习后，记录亮点、困难和下一步。'}</p><details class="review-details"><summary>${review.progress ? '编辑复盘' : '去复盘'}</summary><label class="field"><span>复盘周</span><input id="review-week" type="week" value="${escapeHTML(isoWeekValue(reviewWeekStart))}"></label><form id="review-form" class="dialog-form"><input name="weekStart" type="hidden" value="${escapeHTML(reviewWeekStart)}"><label class="field"><span>本周进展</span><textarea name="progress">${escapeHTML(review.progress || '')}</textarea></label><label class="field"><span>困难</span><textarea name="difficulties">${escapeHTML(review.difficulties || '')}</textarea></label><label class="field"><span>调整</span><textarea name="adjustment">${escapeHTML(review.adjustment || '')}</textarea></label><label class="field"><span>下一步</span><textarea name="nextStep">${escapeHTML(review.nextStep || '')}</textarea></label><button type="submit" class="button-primary">保存复盘</button></form></details></section>
+      <section class="review-block"><h3>节奏建议</h3><p><span class="status">${statusLabel}</span></p><p class="meta">${escapeHTML(advice.message || '暂时无法给出节奏建议。')}</p><p class="meta">${escapeHTML(advice.basis || '暂无依据')}</p></section>
+      <section class="review-block"><details class="learning-resources"><summary>阶段主线与学习资源</summary>
+        <div class="learning-resource-group"><h4>当前阶段主线</h4><p><strong>主学习线：</strong>${escapeHTML(stage?.generalLanguage || '尚未设置')}</p><p><strong>专业／业务线：</strong>${escapeHTML(stage?.businessLegal || '尚未设置')}</p><p><strong>阶段交付：</strong>${escapeHTML(stage?.deliverable || '尚未设置')}</p></div>
+        <div class="learning-resource-group"><h4>专业学习线</h4>${resourceList(resources.professionalTracks, '尚未添加专业学习资源。')}</div>
+        <div class="learning-resource-group"><h4>教材与材料</h4>${resourceList(resources.materials, '尚未添加教材或材料。')}</div>
+        <div class="learning-resource-group"><h4>学习策略</h4><p>${escapeHTML(resources.strategy || '尚未设置学习策略。')}</p></div>
+      </details></section>
+    </div></div>`;
+  }
+
+  function formatTimerReadout(timer) {
+    const remaining = timer ? getTimerRemaining(timer, Date.now()) : (Number(state?.settings?.focusMinutes) || 25) * 60000;
+    const minutes = Math.floor(remaining / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+    return `${String(Math.max(0, minutes)).padStart(2, '0')}:${String(Math.max(0, seconds)).padStart(2, '0')}`;
+  }
+
+  function renderTimerDock() {
+    const timer = state?.timer;
+    const plan = getActivePlan();
+    const modeLabel = timer?.mode === 'break' ? '休息' : '专注';
+    const subject = timer?.itemTitleSnapshot || (timer ? '自由专注' : '准备开始');
+    const status = timer ? (timer.status === 'paused' ? '已暂停' : '进行中') : '未开始';
+    const controls = !timer
+      ? '<button id="timer-start-button" type="button" class="button-primary" data-action="timer-start" data-mode="focus" aria-label="开始自由专注">开始专注</button><button type="button" class="button-secondary" data-action="timer-start" data-mode="break" aria-label="开始休息">开始休息</button>'
+      : timer.status === 'running'
+        ? '<button id="timer-pause-button" type="button" class="button-secondary" data-action="timer-pause" aria-label="暂停计时">暂停</button>'
+        : '<button id="timer-resume-button" type="button" class="button-primary" data-action="timer-resume" aria-label="继续计时">继续</button>';
+    const finishControls = timer ? '<button id="timer-finish-button" type="button" class="button-primary" data-action="timer-finish" aria-label="结束并保存计时">结束</button><button id="timer-cancel-button" type="button" class="button-secondary" data-action="timer-cancel" aria-label="取消计时">取消</button>' : '';
+    const todayMinutes = plan ? Math.round(getTodayMinutes(plan, state?.sessions || [], todayISO())) : 0;
+    return `<div class="timer-title"><strong>番茄钟专注</strong><span class="meta">专注 ${state?.settings?.focusMinutes || 25} 分钟，休息 ${state?.settings?.breakMinutes || 5} 分钟</span></div><div><strong id="timer-readout" class="timer-readout">${formatTimerReadout(timer)}</strong><span id="timer-status" class="visually-hidden" aria-live="polite" aria-atomic="true">${timer ? `${modeLabel}计时${status}` : '计时器未开始'}</span></div><div class="button-row timer-actions">${controls}${finishControls}</div><div class="timer-session-summary"><span class="meta">${escapeHTML(subject)} · ${modeLabel} · ${status}</span><strong>今日专注 ${todayMinutes} 分钟</strong><button type="button" class="button-secondary" data-action="open-manual-session" aria-label="补记学习时间">记录时间</button></div>`;
+  }
+
+  function applyTheme() {
+    const preference = ['system', 'light', 'dark'].includes(state?.settings?.theme) ? state.settings.theme : 'system';
+    const media = colorSchemeMedia || globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+    const dark = preference === 'dark' || (preference === 'system' && media?.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    return document.documentElement.dataset.theme;
+  }
+
+  function initThemeMonitor() {
+    colorSchemeMedia = globalThis.matchMedia?.('(prefers-color-scheme: dark)') || null;
+    const onChange = () => {
+      if (state?.settings?.theme === 'system') applyTheme();
+    };
+    if (colorSchemeMedia?.addEventListener) colorSchemeMedia.addEventListener('change', onChange);
+    else colorSchemeMedia?.addListener?.(onChange);
+  }
+
+  function setThemePreference(preference) {
+    if (!['system', 'light', 'dark'].includes(preference)) return false;
+    state.settings = { ...state.settings, theme: preference };
+    Storage.save(state);
+    applyTheme();
+    renderApp();
+    announce(`已切换为${preference === 'system' ? '跟随系统' : preference === 'dark' ? '深色' : '浅色'}主题。`);
+    return true;
+  }
+
+  function resetViewForCurrentState() {
+    const plan = getActivePlan();
+    view.selectedStageId = plan?.stages?.[0]?.id || null;
+    view.searchQuery = '';
+    view.hideCompleted = false;
+    view.mode = 'stage';
+    view.reviewWeekStart = null;
+  }
+
+  function importBackupText(text, filename = '所选备份') {
+    let imported;
+    try {
+      imported = Storage.import(text, state);
+    } catch (error) {
+      announce(error.message || '备份导入失败，当前数据没有改变。');
+      return false;
+    }
+    state = imported;
+    resetViewForCurrentState();
+    Storage.save(state);
+    applyTheme();
+    renderApp();
+    Timer.restore();
+    announce(`已从 ${filename} 导入备份，并保留导入前快照。`);
+    return true;
+  }
+
+  async function importBackupFile(file) {
+    if (!file) return false;
+    try {
+      return importBackupText(await file.text(), file.name || '所选备份');
+    } catch (error) {
+      announce('无法读取所选备份文件，当前数据没有改变。');
+      return false;
+    }
+  }
+
+  function restoreSnapshotNow() {
+    const result = restoreBackupSnapshot(state);
+    if (!result.ok) {
+      announce(result.message || '没有可恢复的导入前快照。');
+      return false;
+    }
+    state = result.state;
+    resetViewForCurrentState();
+    Storage.save(state);
+    applyTheme();
+    renderApp();
+    Timer.restore();
+    announce('已恢复导入前快照；当前版本已保留为一次撤销快照。');
+    return true;
+  }
+
+  function closeOpenMenus({ restoreFocus = false } = {}) {
+    const menus = document.querySelectorAll?.('details[open].more-menu, details[open].mobile-management') || [];
+    for (const menu of menus) {
+      menu.open = false;
+      if (restoreFocus) menu.querySelector?.('summary')?.focus?.();
+    }
+  }
+
+  function renderApp() {
+    const plan = getActivePlan();
+    if (plan && !getSelectedStage(plan)) view.selectedStageId = null;
+    const stats = plan ? getStudyStats(plan, state?.sessions || [], state?.completions || [], todayISO()) : { progress: 0, weekHabitRate: 0, streakDays: 0, totalMinutes: 0, counts: {} };
+    const stage = getSelectedStage(plan);
+    const advice = plan ? getPaceAdvice(plan, state?.sessions || [], state?.completions || [], todayISO()) : { status: 'insufficient', message: '暂无计划，无法计算学习节奏。', basis: '请先建立一个学习计划。' };
+    document.getElementById('topbar').innerHTML = renderPlanNav(plan);
+    document.getElementById('overview').innerHTML = renderOverview(plan, stats);
+    document.getElementById('stage-nav').innerHTML = renderStageNav(plan);
+    document.getElementById('task-board').innerHTML = renderItems(plan, stage);
+    document.getElementById('review-panel').innerHTML = renderReviewPanel(plan, stage, advice);
+    document.getElementById('timer-dock').innerHTML = renderTimerDock();
+    const warning = document.getElementById('storage-warning');
+    warning.hidden = !Storage.warning;
+    warning.textContent = Storage.warning || '';
+  }
+
+  function planAt(id) {
+    return (state.plans || []).find((plan) => plan && plan.id === id) || null;
+  }
+
+  function replacePlan(plan) {
+    state.plans = state.plans.map((candidate) => candidate.id === plan.id ? plan : candidate);
+  }
+
+  function valuesFrom(form) {
+    return Object.fromEntries(new FormData(form).entries());
+  }
+
+  function rebuildPlan(plan, values) {
+    const templateId = values.templateId === 'vietnamese-12-month' ? 'vietnamese-12-month' : 'blank';
+    const startDate = values.startDate;
+    const source = templateId === 'vietnamese-12-month'
+      ? createPlanFromTemplate(templateId, startDate, state)
+      : createBlankPlan({ name: values.name, goal: values.goal, startDate, unit: values.unit, count: Number(values.count), weeklyMinutes: Number(values.weeklyMinutes) });
+    const oldStages = Array.isArray(plan.stages) ? plan.stages : [];
+    const stages = source.stages.map((generated, index) => ({ ...generated, ...(oldStages[index] || {}), startDate: generated.startDate, endDate: generated.endDate, order: index + 1 }));
+    const survivingIds = new Set(stages.map((stage) => stage.id));
+    const lastStageId = stages.at(-1)?.id;
+    const items = (plan.items || []).map((item) => !item.stageId || survivingIds.has(item.stageId) ? { ...item, planId: plan.id } : { ...item, planId: plan.id, stageId: lastStageId, needsReschedule: true });
+    return {
+      ...plan, templateId, name: String(values.name || '').trim() || source.name, goal: String(values.goal || '').trim(),
+      startDate, endDate: stages.at(-1)?.endDate || startDate, periodUnit: templateId === 'blank' ? values.unit : 'month',
+      periodCount: templateId === 'blank' ? Number(values.count) : 12, weeklyMinutes: Math.max(0, Number(values.weeklyMinutes) || 0), stages, items
+    };
+  }
+
+  const Actions = {
+    createPlan(values) {
+      const templateId = values.templateId === 'vietnamese-12-month' ? 'vietnamese-12-month' : 'blank';
+      let plan = templateId === 'vietnamese-12-month'
+        ? createPlanFromTemplate(templateId, values.startDate, state)
+        : createBlankPlan({ name: values.name, goal: values.goal, startDate: values.startDate, unit: values.unit, count: Number(values.count), weeklyMinutes: Number(values.weeklyMinutes) });
+      plan = { ...plan, name: String(values.name || '').trim() || plan.name, goal: String(values.goal || '').trim() || plan.goal, weeklyMinutes: Math.max(0, Number(values.weeklyMinutes) || 0) };
+      state.plans.push(plan);
+      state.activePlanId = plan.id;
+      state.settings.progressMode = 'automatic';
+      view.selectedStageId = plan.stages[0]?.id || null;
+      commitState('已创建学习计划。');
+    },
+    duplicatePlan() {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const copy = copyPlan(plan);
+      state.plans.push(copy);
+      state.activePlanId = copy.id;
+      view.selectedStageId = copy.stages[0]?.id || null;
+      commitState('已复制当前计划。');
+    },
+    updatePlan(values) {
+      const plan = planAt(values.id);
+      if (!plan) return;
+      const updated = rebuildPlan(plan, values);
+      replacePlan(updated);
+      if (!updated.stages.some((stage) => stage.id === view.selectedStageId)) view.selectedStageId = updated.stages[0]?.id || null;
+      commitState('已更新学习计划。');
+    },
+    deletePlan() {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const itemIds = new Set((plan.items || []).map((item) => item.id));
+      state.completions = (state.completions || []).filter((completion) => completion.planId !== plan.id && !itemIds.has(completion.itemId));
+      state.reviews = (state.reviews || []).filter((review) => review.planId !== plan.id);
+      state.sessions = (state.sessions || []).map((session) => {
+        if (session.planId !== plan.id && !itemIds.has(session.itemId)) return session;
+        const title = (plan.items || []).find((item) => item.id === session.itemId)?.title;
+        return { ...session, planId: null, itemId: null, itemTitleSnapshot: session.itemTitleSnapshot || title || '已删除事项' };
+      });
+      state.plans = state.plans.filter((candidate) => candidate.id !== plan.id);
+      if (!state.plans.length) {
+        const fallback = createBlankPlan({ name: '新学习计划', goal: '', startDate: todayISO(), unit: 'day', count: 1, weeklyMinutes: 0 });
+        state.plans = [fallback];
+      }
+      state.activePlanId = state.plans[0].id;
+      view.selectedStageId = state.plans[0].stages[0]?.id || null;
+      commitState('已删除计划，历史专注记录已保留。');
+    },
+    selectStage(stageId) {
+      const plan = getActivePlan();
+      if (!plan?.stages?.some((stage) => stage.id === stageId)) return;
+      view.selectedStageId = stageId;
+      renderApp();
+      announce('已切换学习阶段。');
+    },
+    upsertItem(values) {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const title = String(values.title || '').trim();
+      const estimateMinutes = Number(values.estimateMinutes);
+      const weight = Number(values.weight);
+      if (!title || !['milestone', 'task', 'habit'].includes(values.type) || !Number.isFinite(estimateMinutes) || estimateMinutes < 0 || estimateMinutes > 100000 || !Number.isFinite(weight) || weight < 0.1 || weight > 100) throw new Error('请检查事项的必填字段和数值范围。');
+      const existing = values.id ? (plan.items || []).find((item) => item.id === values.id) : null;
+      const groupItems = (plan.items || []).filter((item) => item.stageId === values.stageId && item.type === values.type);
+      const item = {
+        ...(existing || {}), id: existing?.id || uid('item'), planId: plan.id, title, description: String(values.description || '').trim(), type: values.type,
+        stageId: values.stageId || getSelectedStage(plan)?.id || null, category: String(values.category || '').trim(), tags: String(values.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean),
+        planDate: values.planDate || '', dueDate: values.dueDate || '', estimateMinutes, priority: ['low', 'medium', 'high'].includes(values.priority) ? values.priority : 'medium',
+        weight, repeat: values.type === 'habit' ? { weekdays: values.weekdays || [] } : undefined, order: existing?.order || groupItems.length + 1, needsReschedule: false
+      };
+      const updated = { ...plan, items: existing ? plan.items.map((candidate) => candidate.id === item.id ? item : candidate) : [...(plan.items || []), item] };
+      replacePlan(updated);
+      commitState(existing ? '已更新学习事项。' : '已创建学习事项。');
+    },
+    duplicateItem(itemId) {
+      const plan = getActivePlan();
+      const item = plan?.items?.find((candidate) => candidate.id === itemId);
+      if (!item) return;
+      const copy = { ...clone(item), id: uid('item'), planId: plan.id, title: `${item.title}（副本）`, order: Math.max(0, ...(plan.items || []).filter((candidate) => candidate.stageId === item.stageId && candidate.type === item.type).map((candidate) => Number(candidate.order) || 0)) + 1 };
+      replacePlan({ ...plan, items: [...plan.items, copy] });
+      commitState('已复制学习事项，未复制完成记录。');
+    },
+    deleteItem(itemId) {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const result = removeItem(plan, itemId, state.sessions || []);
+      replacePlan(result.plan);
+      const affected = new Set(result.affectedSessionIds);
+      state.sessions = (state.sessions || []).map((session) => affected.has(session.id) || session.itemId === itemId ? { ...session, itemId: null, itemTitleSnapshot: session.itemTitleSnapshot || result.item.title } : session);
+      state.completions = (state.completions || []).filter((completion) => completion.itemId !== itemId);
+      commitState('已删除事项，关联专注记录已保留。');
+    },
+    toggleCompletion(itemId, checked) {
+      const plan = getActivePlan();
+      const item = plan?.items?.find((candidate) => candidate.id === itemId);
+      if (!plan || !item) return;
+      const today = todayISO();
+      if (item.type === 'habit' && !item.repeat?.weekdays?.includes(weekdayFor(today))) {
+        renderApp();
+        announce('该习惯未安排在今天，未改变任何记录。');
+        return;
+      }
+      state.completions = setCompletion(state.completions || [], plan.id, item.id, today, checked);
+      commitState(checked ? '已标记今日完成。' : '已取消今日完成。');
+    },
+    moveItem(itemId, direction) {
+      const plan = getActivePlan();
+      const item = plan?.items?.find((candidate) => candidate.id === itemId);
+      if (!item) return;
+      const group = (plan.items || []).filter((candidate) => candidate.stageId === item.stageId && candidate.type === item.type).sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+      const index = group.findIndex((candidate) => candidate.id === item.id);
+      const nextIndex = index + (direction === 'up' ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= group.length) return;
+      [group[index], group[nextIndex]] = [group[nextIndex], group[index]];
+      const orders = new Map(group.map((candidate, order) => [candidate.id, order + 1]));
+      replacePlan({ ...plan, items: plan.items.map((candidate) => orders.has(candidate.id) ? { ...candidate, order: orders.get(candidate.id) } : candidate) });
+      commitState('已调整事项顺序。');
+    },
+    saveReview(values) {
+      const plan = getActivePlan();
+      if (!plan) return;
+      const review = { planId: plan.id, weekStart: values.weekStart, progress: String(values.progress || ''), difficulties: String(values.difficulties || ''), adjustment: String(values.adjustment || ''), nextStep: String(values.nextStep || ''), updatedAt: new Date().toISOString() };
+      state.reviews = [...(state.reviews || []).filter((candidate) => !(candidate.planId === review.planId && candidate.weekStart === review.weekStart)), review];
+      commitState('已保存本周复盘。');
+    },
+    updateStage(values) {
+      const plan = getActivePlan();
+      if (!plan || values.endDate < values.startDate) throw new Error('阶段结束日期不能早于开始日期。');
+      replacePlan({ ...plan, stages: plan.stages.map((stage) => stage.id === values.id ? { ...stage, name: String(values.name || '').trim(), startDate: values.startDate, endDate: values.endDate, generalLanguage: String(values.generalLanguage || ''), businessLegal: String(values.businessLegal || ''), deliverable: String(values.deliverable || ''), notes: String(values.notes || '') } : stage) });
+      commitState('已更新学习阶段。');
+    },
+    moveStage(direction) {
+      const plan = getActivePlan();
+      const stage = getSelectedStage(plan);
+      if (!stage) return;
+      const stages = [...plan.stages].sort((a, b) => a.order - b.order);
+      const index = stages.findIndex((candidate) => candidate.id === stage.id);
+      const nextIndex = index + (direction === 'up' ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= stages.length) return;
+      [stages[index], stages[nextIndex]] = [stages[nextIndex], stages[index]];
+      view.selectedStageId = stage.id;
+      replacePlan({ ...plan, stages: stages.map((candidate, order) => ({ ...candidate, order: order + 1 })) });
+      commitState('已调整阶段顺序，日期保持不变。');
+    }
+  };
+
+  function syncPlanForm() {
+    const form = document.getElementById('plan-form');
+    const template = form.elements.templateId.value;
+    const blank = template === 'blank';
+    document.getElementById('blank-period-fields').hidden = !blank;
+    document.getElementById('template-period-note').hidden = blank;
+  }
+
+  function showPlanDialog(plan, trigger) {
+    const form = document.getElementById('plan-form');
+    form.reset();
+    const active = plan || getActivePlan();
+    form.elements.id.value = plan?.id || '';
+    form.elements.templateId.value = plan?.templateId === 'blank' ? 'blank' : 'vietnamese-12-month';
+    form.elements.name.value = plan?.name || '';
+    form.elements.goal.value = plan?.goal || '';
+    form.elements.startDate.value = plan?.startDate || todayISO();
+    form.elements.weeklyMinutes.value = plan?.weeklyMinutes ?? 420;
+    form.elements.unit.value = plan?.periodUnit || 'week';
+    form.elements.count.value = plan?.periodCount || 12;
+    syncPlanForm();
+    openDialog('plan-dialog', trigger);
+  }
+
+  function showItemDialog(item, trigger) {
+    const plan = getActivePlan();
+    const form = document.getElementById('item-form');
+    form.reset();
+    form.elements.stageId.innerHTML = (plan.stages || []).map((stage) => `<option value="${escapeHTML(stage.id)}">${escapeHTML(stage.name)}</option>`).join('');
+    document.getElementById('item-dialog-title').textContent = item ? '编辑学习事项' : '新建学习事项';
+    if (item) {
+      for (const [key, value] of Object.entries(item)) if (form.elements[key] && typeof value !== 'object') form.elements[key].value = value ?? '';
+      form.elements.tags.value = Array.isArray(item.tags) ? item.tags.join(', ') : String(item.tags || '');
+      const selectedDays = new Set(Array.isArray(item.repeat?.weekdays) ? item.repeat.weekdays : []);
+      for (const input of form.querySelectorAll('[name="weekdays"]')) input.checked = selectedDays.has(input.value);
+    } else form.elements.stageId.value = getSelectedStage(plan)?.id || '';
+    openDialog('item-dialog', trigger);
+  }
+
+  function showStageDialog(trigger) {
+    const stage = getSelectedStage();
+    if (!stage) return;
+    const form = document.getElementById('stage-form');
+    for (const [key, value] of Object.entries(stage)) if (form.elements[key]) form.elements[key].value = value ?? '';
+    openDialog('stage-dialog', trigger);
+  }
+
+  function askConfirm(title, message, onAccept, trigger, acceptLabel = '确认', cancelLabel = '取消', onCancel = null) {
+    document.getElementById('confirm-dialog-title').textContent = title;
+    document.getElementById('confirm-dialog-message').textContent = message;
+    pendingConfirm = onAccept;
+    pendingConfirmCancel = onCancel;
+    document.getElementById('confirm-dialog-accept').textContent = acceptLabel;
+    document.getElementById('confirm-dialog-cancel').textContent = cancelLabel;
+    openDialog('confirm-dialog', trigger);
+  }
+
+  function showManualSessionDialog(trigger) {
+    const form = document.getElementById('manual-session-form');
+    const plan = getActivePlan();
+    form.reset();
+    form.elements.date.value = todayISO();
+    form.elements.minutes.value = '';
+    form.elements.itemId.innerHTML = `<option value="">不关联具体事项</option>${(plan?.items || []).map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.title || '未命名事项')}</option>`).join('')}`;
+    openDialog('manual-session-dialog', trigger);
+  }
+
+  function showTimerSettingsDialog(trigger) {
+    const form = document.getElementById('timer-settings-form');
+    form.elements.focusMinutes.value = state?.settings?.focusMinutes || 25;
+    form.elements.breakMinutes.value = state?.settings?.breakMinutes || 5;
+    openDialog('timer-settings-dialog', trigger);
+  }
+
+  function wireEvents() {
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest?.('.more-menu, .mobile-management')) closeOpenMenus();
+      const close = event.target.closest('[data-close-dialog]');
+      if (close) return closeDialog(close.dataset.closeDialog);
+      const hideCompletedToggle = event.target.closest('[data-hide-completed]');
+      if (hideCompletedToggle) {
+        view.hideCompleted = !view.hideCompleted;
+        renderApp();
+        announce(view.hideCompleted ? '已隐藏已完成事项。' : '已显示已完成事项。');
+        return;
+      }
+      const stageButton = event.target.closest('[data-stage-id]');
+      if (stageButton) return Actions.selectStage(stageButton.dataset.stageId);
+      const action = event.target.closest('[data-action]');
+      if (!action) return;
+      const plan = getActivePlan();
+      try {
+        if (action.id === 'new-plan-button') showPlanDialog(null, action);
+        else if (action.dataset.action === 'edit-plan') showPlanDialog(plan, action);
+        else if (action.dataset.action === 'duplicate-plan') Actions.duplicatePlan();
+        else if (action.dataset.action === 'delete-plan') askConfirm('删除学习计划', `将删除“${plan?.name || '当前计划'}”及其完成记录；专注记录会保留但不再关联该计划。`, () => Actions.deletePlan(), action);
+        else if (action.dataset.action === 'edit-stage') showStageDialog(action);
+        else if (action.dataset.action === 'move-stage') Actions.moveStage(action.dataset.direction);
+        else if (action.dataset.action === 'new-item') showItemDialog(null, action);
+        else if (action.dataset.action === 'edit-item') showItemDialog(plan?.items?.find((item) => item.id === action.dataset.itemId), action);
+        else if (action.dataset.action === 'duplicate-item') Actions.duplicateItem(action.dataset.itemId);
+        else if (action.dataset.action === 'delete-item') { const item = plan?.items?.find((candidate) => candidate.id === action.dataset.itemId); askConfirm('删除学习事项', `将删除“${item?.title || '该事项'}”；关联专注记录会保留标题快照。`, () => Actions.deleteItem(action.dataset.itemId), action); }
+        else if (action.dataset.action === 'move-item') Actions.moveItem(action.dataset.itemId, action.dataset.direction);
+        else if (action.dataset.action === 'timer-start') Timer.start({ mode: action.dataset.mode, planId: action.dataset.planId || null, itemId: action.dataset.itemId || null, itemTitleSnapshot: action.dataset.itemTitle || '', trigger: action });
+        else if (action.dataset.action === 'timer-pause') Timer.pause();
+        else if (action.dataset.action === 'timer-resume') Timer.resume();
+        else if (action.dataset.action === 'timer-finish') Timer.finish();
+        else if (action.dataset.action === 'timer-cancel') Timer.cancel();
+        else if (action.dataset.action === 'open-manual-session') showManualSessionDialog(action);
+        else if (action.dataset.action === 'open-timer-settings') showTimerSettingsDialog(action);
+        else if (action.dataset.action === 'export-backup') { const filename = Storage.export(state); closeOpenMenus(); announce(`已导出备份 ${filename}。`); }
+        else if (action.dataset.action === 'import-backup') { closeOpenMenus(); document.getElementById('backup-import-input')?.click?.(); }
+        else if (action.dataset.action === 'restore-snapshot') askConfirm('恢复导入前快照', '当前看板将替换为上次成功导入前的状态；当前版本会保留为一次撤销快照。', () => restoreSnapshotNow(), action, '恢复快照');
+        else if (action.dataset.action === 'select-today') { view.mode = 'today'; renderApp(); document.getElementById('task-board')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }
+        else if (action.dataset.action === 'focus-item') {
+          const item = plan?.items?.find((candidate) => candidate.id === action.dataset.itemId);
+          if (!item) return;
+          view.selectedStageId = item.stageId || view.selectedStageId;
+          view.mode = 'stage';
+          view.searchQuery = '';
+          view.hideCompleted = false;
+          renderApp();
+          globalThis.setTimeout?.(() => {
+            const candidates = document.querySelectorAll?.('[data-item-card]') || [];
+            const target = [...candidates].find((candidate) => candidate?.dataset?.itemCard === item.id);
+            target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+            target?.querySelector?.('input, button')?.focus?.();
+          }, 0);
+        }
+        else if (action.dataset.action === 'clear-filters') { view.searchQuery = ''; view.hideCompleted = false; renderApp(); announce('已清除筛选。'); }
+      } catch (error) { announce(error.message || '操作未完成。'); }
+    });
+    document.addEventListener('change', (event) => {
+      if (event.target.id === 'plan-switcher') { const plan = planAt(event.target.value); if (!plan) return; state.activePlanId = plan.id; if (!plan.stages.some((stage) => stage.id === view.selectedStageId)) view.selectedStageId = plan.stages[0]?.id || null; commitState('已切换学习计划。'); }
+      else if (event.target.id === 'item-view-selector') { view.mode = event.target.value === 'today' ? 'today' : 'stage'; renderApp(); }
+      else if (event.target.id === 'review-week') { const monday = mondayFromWeekValue(event.target.value); if (monday) { view.reviewWeekStart = monday; renderApp(); } }
+      else if (event.target.id === 'backup-import-input') {
+        const input = event.target;
+        importBackupFile(input.files?.[0]).finally(() => { input.value = ''; });
+      }
+      else if (event.target.matches?.('[data-theme-selector]')) setThemePreference(event.target.value);
+      else if (event.target.matches('[data-item-toggle]')) Actions.toggleCompletion(event.target.dataset.itemToggle, event.target.checked);
+      else if (event.target.matches('#plan-form [name="templateId"]')) syncPlanForm();
+    });
+    document.addEventListener('input', (event) => {
+      if (event.target.id === 'task-search') { view.searchQuery = event.target.value; document.getElementById('task-board').innerHTML = renderItems(getActivePlan(), getSelectedStage()); }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || document.querySelector?.('dialog[open]')) return;
+      closeOpenMenus({ restoreFocus: true });
+    });
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (!['plan-form', 'item-form', 'stage-form', 'review-form', 'onboarding-form', 'manual-session-form', 'timer-settings-form'].includes(form.id)) return;
+      event.preventDefault();
+      try {
+        const values = valuesFrom(form);
+        if (form.id === 'item-form') values.weekdays = [...form.querySelectorAll('[name="weekdays"]:checked')].map((input) => input.value);
+        if (form.id === 'plan-form') { if (values.id) Actions.updatePlan(values); else Actions.createPlan(values); closeDialog('plan-dialog'); }
+        else if (form.id === 'item-form') { Actions.upsertItem(values); closeDialog('item-dialog'); }
+        else if (form.id === 'stage-form') { Actions.updateStage(values); closeDialog('stage-dialog'); }
+        else if (form.id === 'review-form') Actions.saveReview(values);
+        else if (form.id === 'manual-session-form') { Timer.addManualSession({ ...values, planId: getActivePlan()?.id || null }); closeDialog('manual-session-dialog'); }
+        else if (form.id === 'timer-settings-form') {
+          const focusMinutes = Number(values.focusMinutes);
+          const breakMinutes = Number(values.breakMinutes);
+          if (!Number.isInteger(focusMinutes) || focusMinutes < 1 || focusMinutes > 180 || !Number.isInteger(breakMinutes) || breakMinutes < 1 || breakMinutes > 60) throw new Error('请填写有效的专注和休息时长。');
+          state.settings = { ...state.settings, focusMinutes, breakMinutes };
+          commitState('已保存计时设置，将在下一次计时生效。');
+          closeDialog('timer-settings-dialog');
+        }
+        else if (form.id === 'onboarding-form') { if (!values.startDate) throw new Error('请选择有效开始日期。'); state = createDefaultState(values.startDate); Storage.isFirstOpen = false; commitState('已创建越南语学习计划。'); closeDialog('onboarding-dialog'); }
+      } catch (error) { announce(error.message || '请检查填写内容。'); }
+    });
+    document.getElementById('confirm-dialog-accept').addEventListener('click', () => { const action = pendingConfirm; pendingConfirm = null; pendingConfirmCancel = null; closeDialog('confirm-dialog'); action?.(); });
+    document.getElementById('confirm-dialog').addEventListener('cancel', (event) => { event.preventDefault(); closeDialog('confirm-dialog'); });
+    document.getElementById('onboarding-dialog').addEventListener('cancel', (event) => event.preventDefault());
+    ['item-dialog', 'plan-dialog', 'stage-dialog', 'manual-session-dialog', 'timer-settings-dialog', 'confirm-dialog'].forEach((id) => document.getElementById(id)?.addEventListener('close', () => restoreDialogFocus(id)));
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    state = Storage.load();
+    initThemeMonitor();
+    applyTheme();
+    wireEvents();
+    renderApp();
+    Timer.restore();
+    if (Storage.isFirstOpen) { const form = document.getElementById('onboarding-form'); form.elements.startDate.value = todayISO(); openDialog('onboarding-dialog'); }
+  });
+
+  globalThis.DashboardStorage = Storage;
+  globalThis.DashboardApp = { escapeHTML, getActivePlan, getSelectedStage, renderApp, renderPlanNav, renderStageNav, renderOverview, renderItems, renderReviewPanel, resolveConnectedDialogTrigger, importBackupText, restoreSnapshotNow, setThemePreference, getTheme: () => document.documentElement.dataset.theme, Actions, Timer };
+})();
+  </script>
+</body>
+</html>
